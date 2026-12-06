@@ -211,7 +211,7 @@ public class Main extends FreezeYouBaseActivity {
     private volatile int currentSortRule = SORT_BY_DEFAULT;
     private volatile int currentGeneralSortRule = SORT_BY_DEFAULT;
     private volatile int currentRunningSortRule = SORT_BY_RUNNING_RAM;
-    private boolean needProcessOnItemCheckedStateChanged = true;
+    private boolean mChangingSelectionInBulk = false;
 
     // The launcher's pin dialog pauses this activity between two shortcuts, so a batch has to
     // survive resumes. It used to walk selectedPackages itself, which crashed the screen as soon
@@ -1579,24 +1579,46 @@ public class Main extends FreezeYouBaseActivity {
                 currentMultiChoiceModeListener = new AbsListView.MultiChoiceModeListener() {
                     @Override
                     public void onItemCheckedStateChanged(ActionMode actionMode, int i, long l, boolean b) {
-                        final String pkgName =
-                                (String) ((MainAppListSimpleAdapter) mMainActivityAppListFragment.getAppListAdapter())
-                                        .getStoredArrayList().get(i).get("PackageName");
-
-                        if (needProcessOnItemCheckedStateChanged) {
-                            if (selectedPackages.contains(pkgName)) {
-                                selectedPackages.remove(pkgName);
-                            } else {
-                                selectedPackages.add(pkgName);
-                            }
-                            needProcessOnItemCheckedStateChanged = false;
-                            mMainActivityAppListFragment.setItemChecked(i, true);
-                            actionMode.setTitle(Integer.toString(selectedPackages.size()));
-                            adapter.notifyDataSetChanged();
-                            updateRestoreMenuVisibility(actionMode.getMenu());
-                        } else {
-                            needProcessOnItemCheckedStateChanged = true;
+                        if (mChangingSelectionInBulk) {
+                            return;
                         }
+                        MainAppListSimpleAdapter currentAdapter =
+                                (MainAppListSimpleAdapter) mMainActivityAppListFragment.getAppListAdapter();
+                        if (currentAdapter == null) {
+                            return;
+                        }
+                        ArrayList<Map<String, Object>> rows = currentAdapter.getStoredArrayList();
+                        if (i < 0 || i >= rows.size()) {
+                            return;
+                        }
+                        final String pkgName = (String) rows.get(i).get("PackageName");
+                        final String notAvailable = getString(R.string.notAvailable);
+                        if (!toggleSelectedPackage(selectedPackages, pkgName, notAvailable)) {
+                            if (selectedPackages.isEmpty()) {
+                                actionMode.finish();
+                            } else {
+                                mChangingSelectionInBulk = true;
+                                try {
+                                    mMainActivityAppListFragment.setItemChecked(i, false);
+                                } finally {
+                                    mChangingSelectionInBulk = false;
+                                }
+                            }
+                            return;
+                        }
+                        if (selectedPackages.isEmpty()) {
+                            actionMode.finish();
+                            return;
+                        }
+                        mChangingSelectionInBulk = true;
+                        try {
+                            mMainActivityAppListFragment.setItemChecked(i, true);
+                        } finally {
+                            mChangingSelectionInBulk = false;
+                        }
+                        actionMode.setTitle(Integer.toString(selectedPackages.size()));
+                        currentAdapter.notifyDataSetChanged();
+                        updateRestoreMenuVisibility(actionMode.getMenu());
                     }
 
                     @Override
@@ -1665,6 +1687,10 @@ public class Main extends FreezeYouBaseActivity {
                                         showAddNewUserDefinedClassificationDialog();
                                         return true;
                                     default:
+                                        if (selectedPackages.isEmpty()) {
+                                            actionMode.finish();
+                                            return true;
+                                        }
                                         final boolean isInRemoveMode =
                                                 menuItem.getGroupId()
                                                         == R.id.list_menu_groupItem_removeFromUserDefined_menuGroup;
@@ -1679,34 +1705,10 @@ public class Main extends FreezeYouBaseActivity {
                             default:
                                 switch (menuItem.getItemId()) {
                                     case R.id.list_menu_selectAll:
-                                        Adapter adpt = mMainActivityAppListFragment.getAppListAdapter();
-                                        if (adpt instanceof MainAppListSimpleAdapter) {
-                                            for (int i = 0; i < adpt.getCount(); i++) {
-                                                String pkg = (String) ((MainAppListSimpleAdapter) adpt).getStoredArrayList().get(i).get("PackageName");
-                                                if (!selectedPackages.contains(pkg)) {
-                                                    selectedPackages.add(pkg);
-                                                }
-                                            }
-                                            actionMode.setTitle(Integer.toString(selectedPackages.size()));
-                                            ((MainAppListSimpleAdapter) adpt).notifyDataSetChanged();
-                                            updateRestoreMenuVisibility(actionMode.getMenu());
-                                        }
+                                        applySelectionBatch(actionMode, false);
                                         return true;
                                     case R.id.list_menu_selectUnselected:
-                                        Adapter adapt = mMainActivityAppListFragment.getAppListAdapter();
-                                        if (adapt instanceof MainAppListSimpleAdapter) {
-                                            for (int i = 0; i < adapt.getCount(); i++) {
-                                                String pkg = (String) ((MainAppListSimpleAdapter) adapt).getStoredArrayList().get(i).get("PackageName");
-                                                if (selectedPackages.contains(pkg)) {
-                                                    selectedPackages.remove(pkg);
-                                                } else {
-                                                    selectedPackages.add(pkg);
-                                                }
-                                            }
-                                            actionMode.setTitle(Integer.toString(selectedPackages.size()));
-                                            ((MainAppListSimpleAdapter) adapt).notifyDataSetChanged();
-                                            updateRestoreMenuVisibility(actionMode.getMenu());
-                                        }
+                                        applySelectionBatch(actionMode, true);
                                         return true;
                                     case R.id.list_menu_addToOneKeyFreezeList:
                                         processAddToOneKeyList(getString(R.string.sAutoFreezeApplicationList));
@@ -1733,23 +1735,43 @@ public class Main extends FreezeYouBaseActivity {
                                         processRemoveFromOneKeyList(getString(R.string.sAppLockList));
                                         return true;
                                     case R.id.list_menu_freezeImmediately:
+                                        if (selectedPackages.isEmpty()) {
+                                            actionMode.finish();
+                                            return true;
+                                        }
                                         confirmIfCriticalSelectedThenRun(false, () -> {
                                             processDisableAndEnableImmediately(true);
                                             actionMode.finish();
                                         });
                                         return true;
                                     case R.id.list_menu_UFImmediately:
+                                        if (selectedPackages.isEmpty()) {
+                                            actionMode.finish();
+                                            return true;
+                                        }
                                         processDisableAndEnableImmediately(false);
                                         actionMode.finish();
                                         return true;
                                     case R.id.list_menu_ForceStopImmediately:
+                                        if (selectedPackages.isEmpty()) {
+                                            actionMode.finish();
+                                            return true;
+                                        }
                                         processForceStopImmediately();
                                         actionMode.finish();
                                         return true;
                                     case R.id.list_menu_uninstallImmediately:
+                                        if (selectedPackages.isEmpty()) {
+                                            actionMode.finish();
+                                            return true;
+                                        }
                                         processBatchUninstall();
                                         return true;
                                     case R.id.list_menu_restoreImmediately: {
+                                        if (selectedPackages.isEmpty()) {
+                                            actionMode.finish();
+                                            return true;
+                                        }
                                         List<String> packagesToRestore = new ArrayList<>(selectedPackages);
                                         if (!RestoreUtils.isRestoreFilter(currentFilter)
                                                 || !RestoreUtils.canRestorePackages(Main.this, packagesToRestore)) {
@@ -1765,6 +1787,7 @@ public class Main extends FreezeYouBaseActivity {
                                     }
                                     case R.id.list_menu_createDisEnableShortCut:
                                         if (selectedPackages.isEmpty()) {
+                                            actionMode.finish();
                                             return true;
                                         }
                                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -1786,6 +1809,10 @@ public class Main extends FreezeYouBaseActivity {
                                         }
                                         return true;
                                     case R.id.list_menu_copyAfterBeingFormatted:
+                                        if (selectedPackages.isEmpty()) {
+                                            actionMode.finish();
+                                            return true;
+                                        }
                                         StringBuilder formattedPackages = new StringBuilder();
                                         int size = selectedPackages.size();
                                         for (int i = 0; i < size; i++) {
@@ -1830,6 +1857,10 @@ public class Main extends FreezeYouBaseActivity {
                 if (mSelectionActionsImageButton != null) {
                     mSelectionActionsImageButton.setOnClickListener(v -> {
                     if (currentSelectionActionMode == null || currentMultiChoiceModeListener == null) {
+                        return;
+                    }
+                    if (selectedPackages.isEmpty()) {
+                        currentSelectionActionMode.finish();
                         return;
                     }
                     PopupMenu popupMenu = new PopupMenu(getLightPopupContext(Main.this), v);
@@ -2388,8 +2419,8 @@ public class Main extends FreezeYouBaseActivity {
     /**
      * Re-checks the rows that were selected before a configuration swap rebuilt the list. Checking
      * an item in a modal-choice list starts the selection action mode by itself, so the checked
-     * state and its controls come back together. The listener reports every check it receives;
-     * the membership is left alone because the selection is exactly what is being restored.
+     * state and its controls come back together. Bulk-check guard prevents the listener from
+     * toggling membership while the selection is being restored.
      */
     private void restoreCheckedSelection(MainAppListSimpleAdapter adapter) {
         if (selectedPackages.isEmpty() || mMainActivityAppListFragment == null) {
@@ -2407,16 +2438,136 @@ public class Main extends FreezeYouBaseActivity {
         if (selectedPackages.isEmpty()) {
             return;
         }
-        for (int i = 0; i < rows.size(); i++) {
-            if (selectedPackages.contains((String) rows.get(i).get("PackageName"))) {
-                needProcessOnItemCheckedStateChanged = false;
-                mMainActivityAppListFragment.setItemChecked(i, true);
+        mChangingSelectionInBulk = true;
+        try {
+            for (int i = 0; i < rows.size(); i++) {
+                if (selectedPackages.contains((String) rows.get(i).get("PackageName"))) {
+                    mMainActivityAppListFragment.setItemChecked(i, true);
+                }
             }
+        } finally {
+            mChangingSelectionInBulk = false;
         }
         if (currentSelectionActionMode != null) {
             currentSelectionActionMode.setTitle(Integer.toString(selectedPackages.size()));
             updateRestoreMenuVisibility(currentSelectionActionMode.getMenu());
         }
+    }
+
+    private void applySelectionBatch(ActionMode actionMode, boolean invert) {
+        if (mMainActivityAppListFragment == null) {
+            return;
+        }
+        Adapter adapter = mMainActivityAppListFragment.getAppListAdapter();
+        if (!(adapter instanceof MainAppListSimpleAdapter)) {
+            return;
+        }
+        MainAppListSimpleAdapter appListAdapter = (MainAppListSimpleAdapter) adapter;
+        ArrayList<Map<String, Object>> visibleRows = appListAdapter.getStoredArrayList();
+        String notAvailable = getString(R.string.notAvailable);
+        if (invert) {
+            invertVisiblePackageSelection(selectedPackages, visibleRows, notAvailable);
+        } else {
+            selectAllVisiblePackages(selectedPackages, visibleRows, notAvailable);
+        }
+        if (selectedPackages.isEmpty()) {
+            actionMode.finish();
+            return;
+        }
+        syncVisibleCheckedStates(visibleRows);
+        actionMode.setTitle(Integer.toString(selectedPackages.size()));
+        appListAdapter.notifyDataSetChanged();
+        updateRestoreMenuVisibility(actionMode.getMenu());
+    }
+
+    private void syncVisibleCheckedStates(List<Map<String, Object>> visibleRows) {
+        if (mMainActivityAppListFragment == null || visibleRows == null) {
+            return;
+        }
+        boolean anyVisibleSelected = false;
+        for (Map<String, Object> row : visibleRows) {
+            String pkg = (String) row.get("PackageName");
+            if (pkg != null && selectedPackages.contains(pkg)) {
+                anyVisibleSelected = true;
+                break;
+            }
+        }
+        if (!anyVisibleSelected) {
+            return;
+        }
+        mChangingSelectionInBulk = true;
+        try {
+            // Check selected rows before clearing deselected ones so AbsListView keeps
+            // ActionMode alive when inverting a partial selection.
+            for (int i = 0; i < visibleRows.size(); i++) {
+                String pkg = (String) visibleRows.get(i).get("PackageName");
+                if (pkg != null && selectedPackages.contains(pkg)) {
+                    mMainActivityAppListFragment.setItemChecked(i, true);
+                }
+            }
+            for (int i = 0; i < visibleRows.size(); i++) {
+                String pkg = (String) visibleRows.get(i).get("PackageName");
+                if (pkg == null || !selectedPackages.contains(pkg)) {
+                    mMainActivityAppListFragment.setItemChecked(i, false);
+                }
+            }
+        } finally {
+            mChangingSelectionInBulk = false;
+        }
+    }
+
+    public static boolean toggleSelectedPackage(
+            List<String> selectedPackages, String pkgName, String notAvailableLabel) {
+        if (selectedPackages == null || !isSelectablePackage(pkgName, notAvailableLabel)) {
+            return false;
+        }
+        if (selectedPackages.contains(pkgName)) {
+            selectedPackages.remove(pkgName);
+        } else {
+            selectedPackages.add(pkgName);
+        }
+        return true;
+    }
+
+    public static void selectAllVisiblePackages(
+            List<String> selectedPackages,
+            List<Map<String, Object>> visibleRows,
+            String notAvailableLabel) {
+        if (selectedPackages == null || visibleRows == null) {
+            return;
+        }
+        for (Map<String, Object> row : visibleRows) {
+            String pkg = row == null ? null : (String) row.get("PackageName");
+            if (isSelectablePackage(pkg, notAvailableLabel) && !selectedPackages.contains(pkg)) {
+                selectedPackages.add(pkg);
+            }
+        }
+    }
+
+    public static void invertVisiblePackageSelection(
+            List<String> selectedPackages,
+            List<Map<String, Object>> visibleRows,
+            String notAvailableLabel) {
+        if (selectedPackages == null || visibleRows == null) {
+            return;
+        }
+        for (Map<String, Object> row : visibleRows) {
+            String pkg = row == null ? null : (String) row.get("PackageName");
+            if (!isSelectablePackage(pkg, notAvailableLabel)) {
+                continue;
+            }
+            if (selectedPackages.contains(pkg)) {
+                selectedPackages.remove(pkg);
+            } else {
+                selectedPackages.add(pkg);
+            }
+        }
+    }
+
+    private static boolean isSelectablePackage(String pkgName, String notAvailableLabel) {
+        return pkgName != null
+                && !pkgName.trim().isEmpty()
+                && !pkgName.equals(notAvailableLabel);
     }
 
     public static boolean canForceStop(boolean installedAppActionsVisible, boolean hasUnfrozenSelection) {
@@ -2501,6 +2652,12 @@ public class Main extends FreezeYouBaseActivity {
     }
 
     private void processAddToOneKeyList(final String string) {
+        if (selectedPackages.isEmpty()) {
+            if (currentSelectionActionMode != null) {
+                currentSelectionActionMode.finish();
+            }
+            return;
+        }
         final ArrayList<String> packages = new ArrayList<>(selectedPackages);
         final Context appContext = getApplicationContext();
         new Thread(() -> {
@@ -2515,6 +2672,12 @@ public class Main extends FreezeYouBaseActivity {
     }
 
     private void processRemoveFromOneKeyList(final String string) {
+        if (selectedPackages.isEmpty()) {
+            if (currentSelectionActionMode != null) {
+                currentSelectionActionMode.finish();
+            }
+            return;
+        }
         final ArrayList<String> packages = new ArrayList<>(selectedPackages);
         final Context appContext = getApplicationContext();
         new Thread(() -> showToast(Main.this,
@@ -2556,6 +2719,9 @@ public class Main extends FreezeYouBaseActivity {
     }
 
     private void processDisableAndEnableImmediately(boolean freeze) {
+        if (selectedPackages.isEmpty()) {
+            return;
+        }
         Set<String> selectedSet = new HashSet<>(selectedPackages);
         applyFrozenStateToRows(mCurrentUnfilteredAppList, selectedSet, freeze);
         if (mMainActivityAppListFragment != null
