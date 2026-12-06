@@ -12,6 +12,12 @@ def forkBuildNumber = (project.findProperty("forkBuildNumber") ?: "51").toIntege
 def effectiveVersionCode = forkBuildNumber + 100
 
 android {
+    dependenciesInfo {
+        // Omit encrypted Google Play dependency metadata from distributed APKs and bundles.
+        includeInApk = false
+        includeInBundle = false
+    }
+
     compileSdk 37
     defaultConfig {
         applicationId "cf.playhi.freezeyou"
