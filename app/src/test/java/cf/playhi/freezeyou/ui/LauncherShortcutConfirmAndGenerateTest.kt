@@ -5,6 +5,7 @@ import android.content.DialogInterface
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
+import android.os.Looper
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -218,6 +219,7 @@ class LauncherShortcutConfirmAndGenerateTest {
         assertNotNull(dialog)
         assertTrue(dialog!!.isShowing)
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
         val launched = Shadows.shadowOf(activity).nextStartedActivity
         assertNotNull(launched)
         assertEquals(Freeze::class.java.name, launched.component?.className)
