@@ -642,4 +642,11 @@
     <string name="deviceAdminActiveDialogMessage">Отключить защиту от удаления? После отключения FreezeYou можно будет удалить с устройства.</string>
     <string name="disableProtection">Отключить</string>
     <string name="deviceAdminExplanation">Блокирует удаление FreezeYou на уровне системы Android.</string>
+    <string name="showAdvancedOptions">Показать дополнительные параметры</string>
+    <string name="hideAdvancedOptions">Скрыть дополнительные параметры</string>
+    <string name="tapIconToChange">Нажмите на значок для изменения</string>
+    <string name="testShortcut">Тест ярлыка</string>
+    <string name="runNow">Выполнить</string>
+    <string name="shortcutTargetValue">Цель: %1$s</string>
+    <string name="shortcutTaskValue">Задача: %1$s</string>
 </resources>

@@ -14,22 +14,78 @@
         android:overScrollMode="never"
         android:scrollbars="none">
 
-        <RelativeLayout
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/lscaga_preview_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingBottom="16dp">
+
+                <ImageButton
+                    android:id="@+id/lscaga_icon_imageButton"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:contentDescription="@string/icon"
+                    android:padding="4dp"
+                    android:scaleType="fitCenter"
+                    app:srcCompat="@drawable/grid_add" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="14dp"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/lscaga_preview_name_textView"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:text="@string/name"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/lscaga_preview_package_textView"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/lscaga_icon_textView"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/tapIconToChange"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/lscaga_package_textView"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_alignParentTop="true"
                 android:text="@string/application" />
 
             <LinearLayout
                 android:id="@+id/lscaga_package_linearLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@id/lscaga_package_textView"
                 android:orientation="horizontal">
 
                 <EditText
@@ -58,133 +114,122 @@
                 android:id="@+id/lscaga_package_hint_textView"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@id/lscaga_package_linearLayout"
                 android:layout_marginTop="2dp"
+                android:text="@string/shortcutPackageFieldHint"
                 android:textColor="?android:attr/textColorSecondary"
-                android:textSize="12sp"
-                android:text="@string/shortcutPackageFieldHint" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/lscaga_displayName_textView"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_below="@id/lscaga_package_hint_textView"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="16dp"
                 android:text="@string/name" />
 
             <EditText
                 android:id="@+id/lscaga_displayName_editText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@id/lscaga_displayName_textView"
                 android:hint="@string/name"
                 android:inputType="text"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:text="@string/name" />
 
-            <TextView
-                android:id="@+id/lscaga_icon_textView"
-                android:layout_width="wrap_content"
+            <Button
+                android:id="@+id/lscaga_advanced_toggle_button"
+                style="@style/Widget.App.Button.Secondary"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@id/lscaga_displayName_editText"
-                android:layout_marginTop="20dp"
-                android:text="@string/icon" />
-
-            <ImageButton
-                android:id="@+id/lscaga_icon_imageButton"
-                android:layout_width="192dp"
-                android:layout_height="192dp"
-                android:layout_below="@id/lscaga_icon_textView"
-                android:layout_marginTop="5dp"
-                android:layout_marginBottom="5dp"
-                android:background="@color/realTranslucent"
-                android:contentDescription="@string/icon"
-                android:scaleType="fitCenter"
-                app:srcCompat="@drawable/grid_add" />
-
-            <TextView
-                android:id="@+id/lscaga_target_textView"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@id/lscaga_icon_imageButton"
-                android:layout_marginTop="20dp"
-                android:text="@string/target" />
+                android:layout_marginTop="12dp"
+                android:text="@string/showAdvancedOptions" />
 
             <LinearLayout
-                android:id="@+id/lscaga_target_linearLayout"
+                android:id="@+id/lscaga_advanced_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@id/lscaga_target_textView"
-                android:orientation="horizontal">
+                android:layout_marginTop="8dp"
+                android:orientation="vertical"
+                android:visibility="visible">
 
-                <EditText
-                    android:id="@+id/lscaga_target_editText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:layout_weight="2"
-                    android:focusable="false"
-                    android:hint="@string/target"
-                    android:inputType="none"
-                    android:text="@string/target" />
-
-                <Button
-                    android:id="@+id/lscaga_target_button"
-                    style="@style/Widget.App.Button.Compact"
+                <TextView
+                    android:id="@+id/lscaga_target_textView"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:layout_weight="0.8"
-                    android:text="..."
-                    tools:ignore="HardcodedText" />
+                    android:text="@string/target" />
+
+                <LinearLayout
+                    android:id="@+id/lscaga_target_linearLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/lscaga_target_editText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:layout_weight="2"
+                        android:focusable="false"
+                        android:hint="@string/target"
+                        android:inputType="none"
+                        android:text="@string/target" />
+
+                    <Button
+                        android:id="@+id/lscaga_target_button"
+                        style="@style/Widget.App.Button.Compact"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:layout_weight="0.8"
+                        android:text="..."
+                        tools:ignore="HardcodedText" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/lscaga_target_hint_textView"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/shortcutTargetFieldHint"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/lscaga_task_textView"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/task" />
+
+                <EditText
+                    android:id="@+id/lscaga_task_editText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/task"
+                    android:inputType="textMultiLine"
+                    android:text="" />
+
+                <TextView
+                    android:id="@+id/lscaga_id_textView"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/id" />
+
+                <EditText
+                    android:id="@+id/lscaga_id_editText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/id"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="@string/id" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/lscaga_target_hint_textView"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_below="@id/lscaga_target_linearLayout"
-                android:layout_marginTop="2dp"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="12sp"
-                android:text="@string/shortcutTargetFieldHint" />
-
-            <TextView
-                android:id="@+id/lscaga_task_textView"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@id/lscaga_target_hint_textView"
-                android:layout_marginTop="20dp"
-                android:text="@string/task" />
-
-            <EditText
-                android:id="@+id/lscaga_task_editText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_below="@id/lscaga_task_textView"
-                android:hint="@string/task"
-                android:inputType="textMultiLine"
-                android:text="" />
-
-            <TextView
-                android:id="@+id/lscaga_id_textView"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@id/lscaga_task_editText"
-                android:layout_marginTop="20dp"
-                android:text="@string/id" />
-
-            <EditText
-                android:id="@+id/lscaga_id_editText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_below="@id/lscaga_id_textView"
-                android:hint="@string/id"
-                android:inputType="text"
-                android:text="@string/id" />
-
-        </RelativeLayout>
+        </LinearLayout>
     </ScrollView>
-
 
     <View
         android:id="@+id/lscaga_generate_divider"

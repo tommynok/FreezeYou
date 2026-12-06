@@ -51,6 +51,19 @@
         <item name="android:maxLines">1</item>
     </style>
 
+    <!-- Subtle text toggle button (such as revealing advanced fields on the shortcut creator).
+         Uses ?android:attr/textColorPrimary so labels stay legible in the light default theme,
+         where colorPrimary is near-white. -->
+    <style name="Widget.App.Button.Secondary" parent="Widget.Material3.Button.TextButton">
+        <item name="shapeAppearance">@style/Shape.App.Small</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:paddingLeft">4dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">12dp</item>
+    </style>
+
     <!-- Popups and menus: one drawable for every theme. Its colour is ?attr/colorSurface, which
          resolves against the theme of the activity that opens the menu - that is, against the
          in-app switch. A night-qualified drawable or a second palette would follow the system

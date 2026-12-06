@@ -642,4 +642,11 @@
     <string name="deviceAdminActiveDialogMessage">Вимкнути захист від видалення? Після вимкнення FreezeYou можна буде видалити з пристрою.</string>
     <string name="disableProtection">Вимкнути</string>
     <string name="deviceAdminExplanation">Блокує видалення FreezeYou на рівні системи Android.</string>
+    <string name="showAdvancedOptions">Показати додаткові параметри</string>
+    <string name="hideAdvancedOptions">Сховати додаткові параметри</string>
+    <string name="tapIconToChange">Натисніть на значок для зміни</string>
+    <string name="testShortcut">Тест ярлика</string>
+    <string name="runNow">Виконати</string>
+    <string name="shortcutTargetValue">Ціль: %1$s</string>
+    <string name="shortcutTaskValue">Завдання: %1$s</string>
 </resources>

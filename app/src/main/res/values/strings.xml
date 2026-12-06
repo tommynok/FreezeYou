@@ -756,4 +756,11 @@
     <string name="deviceAdminActiveDialogMessage">Disable uninstallation protection? After disabling, FreezeYou can be uninstalled from the device.</string>
     <string name="disableProtection">Disable</string>
     <string name="deviceAdminExplanation">Blocks uninstallation of FreezeYou at the Android system level.</string>
+    <string name="showAdvancedOptions">Show advanced options</string>
+    <string name="hideAdvancedOptions">Hide advanced options</string>
+    <string name="tapIconToChange">Tap icon to change</string>
+    <string name="testShortcut">Test shortcut</string>
+    <string name="runNow">Run now</string>
+    <string name="shortcutTargetValue">Target: %1$s</string>
+    <string name="shortcutTaskValue">Task: %1$s</string>
 </resources>

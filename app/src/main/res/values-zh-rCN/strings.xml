@@ -647,4 +647,11 @@
     <string name="deviceAdminActiveDialogMessage">是否关闭防卸载保护？关闭后允许从设备卸载 FreezeYou。</string>
     <string name="disableProtection">关闭</string>
     <string name="deviceAdminExplanation">在 Android 系统层级阻止卸载 FreezeYou。</string>
+    <string name="showAdvancedOptions">显示高级选项</string>
+    <string name="hideAdvancedOptions">隐藏高级选项</string>
+    <string name="tapIconToChange">点击图标以更改</string>
+    <string name="testShortcut">测试快捷方式</string>
+    <string name="runNow">立即执行</string>
+    <string name="shortcutTargetValue">目标：%1$s</string>
+    <string name="shortcutTaskValue">任务：%1$s</string>
 </resources>

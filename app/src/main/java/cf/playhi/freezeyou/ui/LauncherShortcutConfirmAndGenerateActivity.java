@@ -8,53 +8,92 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.RelativeLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
+import androidx.core.content.ContextCompat;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
 
 import java.io.File;
 import java.io.Serializable;
+import java.util.Collections;
 import java.util.Date;
 
 import cf.playhi.freezeyou.Freeze;
 import cf.playhi.freezeyou.R;
+import cf.playhi.freezeyou.app.FreezeYouBaseActivity;
+import cf.playhi.freezeyou.utils.CriticalPackagesUtils;
 import cf.playhi.freezeyou.utils.FUFUtils;
+import cf.playhi.freezeyou.utils.LauncherShortcutUtils;
+import cf.playhi.freezeyou.utils.SettingsUtils;
 import cf.playhi.freezeyou.utils.ShortcutTokenUtils;
 import cf.playhi.freezeyou.utils.ThemeUtils;
-import cf.playhi.freezeyou.app.FreezeYouBaseActivity;
 
-import static cf.playhi.freezeyou.utils.LauncherShortcutUtils.createShortCut;
-import static cf.playhi.freezeyou.utils.ThemeUtils.processActionBar;
-import static cf.playhi.freezeyou.utils.ThemeUtils.processSetTheme;
+import static cf.playhi.freezeyou.app.FreezeYouAlertDialogBuilderKt.FreezeYouAlertDialogBuilder;
+import static cf.playhi.freezeyou.storage.key.DefaultMultiProcessMMKVStorageBooleanKeys.needConfirmWhenFreezeUseShortcutAutoFUF;
+import static cf.playhi.freezeyou.storage.key.DefaultMultiProcessMMKVStorageBooleanKeys.openImmediatelyAfterUnfreezeUseShortcutAutoFUF;
 import static cf.playhi.freezeyou.utils.ApplicationIconUtils.getApplicationIcon;
 import static cf.playhi.freezeyou.utils.ApplicationIconUtils.getBitmapFromDrawable;
 import static cf.playhi.freezeyou.utils.ApplicationInfoUtils.getApplicationInfoFromPkgName;
+import static cf.playhi.freezeyou.utils.FUFUtils.realGetFrozenStatus;
+import static cf.playhi.freezeyou.utils.LauncherShortcutUtils.createShortCut;
 import static cf.playhi.freezeyou.utils.MoreUtils.requestOpenWebSite;
+import static cf.playhi.freezeyou.utils.ThemeUtils.processActionBar;
+import static cf.playhi.freezeyou.utils.ThemeUtils.processSetTheme;
 import static cf.playhi.freezeyou.utils.ToastUtils.showToast;
 
 public class LauncherShortcutConfirmAndGenerateActivity extends FreezeYouBaseActivity {
 
-    private boolean requestFromLauncher;
-    private Class<?> targetSelfCls;
-    private Drawable finalDrawable;
+    private static final int REQUEST_TARGET = 8;
+    private static final int REQUEST_PACKAGE = 11;
+    private static final int REQUEST_ICON = 21;
+
     /**
-     * A shortcut that only starts one activity. The same screen serves it, minus the fields that
-     * belong to freezing — the attached task and the shortcut id — and with the activity picker
-     * opening by itself, since picking an activity is the whole point of coming here.
-     * <p>
-     * Held in a field rather than read from the intent each time: re-picking the package replaces
-     * the intent with the picker's answer, which carries no mode of its own.
+     * Keeps the unsaved shortcut fields, picked icon, and advanced-panel toggle across
+     * configuration changes such as screen rotation.
      */
-    private boolean activityShortcutMode;
-    private boolean openTargetPickerOnNextInit;
+    public static class ShortcutDraftViewModel extends ViewModel {
+        boolean initialized;
+        boolean requestFromLauncher;
+        boolean activityShortcutMode;
+        boolean openTargetPickerOnNextInit;
+        Class<?> targetSelfCls;
+        String pkgName = "";
+        String displayName = "";
+        String target = "";
+        String task = "";
+        String shortcutId = "";
+        Drawable finalDrawable;
+        boolean advancedExpanded;
+    }
+
+    private ShortcutDraftViewModel mDraft;
+    private boolean mBindingDraft;
+
+    private TextView mPreviewNameTextView;
+    private TextView mPreviewPackageTextView;
+    private EditText mPackageEditText;
+    private EditText mDisplayNameEditText;
+    private EditText mTargetEditText;
+    private EditText mTaskEditText;
+    private EditText mIdEditText;
+    private ImageButton mIconImageButton;
+    private Button mAdvancedToggleButton;
+    private LinearLayout mAdvancedContainer;
+    private Button mGenerateButton;
+    private Button mSimulateButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,28 +103,61 @@ public class LauncherShortcutConfirmAndGenerateActivity extends FreezeYouBaseAct
 
         setContentView(R.layout.lscaga_main);
 
-        Intent intent = getIntent();
+        mDraft = new ViewModelProvider(this).get(ShortcutDraftViewModel.class);
+        bindViews();
 
-        requestFromLauncher = Intent.ACTION_CREATE_SHORTCUT.equals(intent.getAction());
-
-        activityShortcutMode = intent.getBooleanExtra("activityShortcutMode", false);
-        // Not after a rotation: the picked activity is already in the fields, and reopening the
-        // list would throw it away.
-        openTargetPickerOnNextInit = activityShortcutMode && savedInstanceState == null;
-
-        Class<?> targetCls = null;
-        if (!requestFromLauncher) {
-            try {
-                Serializable s = intent.getSerializableExtra("class");
-                if (s instanceof Class && Activity.class.isAssignableFrom((Class<?>) s)) {
-                    targetCls = (Class<?>) s;
-                }
-            } catch (Exception ignored) {
-            }
+        if (!mDraft.initialized) {
+            Intent intent = getIntent();
+            mDraft.requestFromLauncher = intent != null && Intent.ACTION_CREATE_SHORTCUT.equals(intent.getAction());
+            mDraft.activityShortcutMode = intent != null && intent.getBooleanExtra("activityShortcutMode", false);
+            // Not after a rotation: the picked activity is already in the draft, and reopening
+            // the list would throw it away.
+            mDraft.openTargetPickerOnNextInit = mDraft.activityShortcutMode && savedInstanceState == null;
+            mDraft.targetSelfCls = resolveTargetSelfClass(intent, mDraft.requestFromLauncher);
+            initializeDraftFromIntent(intent);
+            mDraft.initialized = true;
         }
-        targetSelfCls = requestFromLauncher ? Freeze.class : (targetCls != null ? targetCls : Freeze.class);
 
-        init();
+        wireViewListeners();
+        applyModeAndDraftToViews();
+
+        if (mDraft.activityShortcutMode && mDraft.openTargetPickerOnNextInit) {
+            mDraft.openTargetPickerOnNextInit = false;
+            startSelectTargetActivityForResult(mDraft.pkgName);
+        }
+    }
+
+    private static Class<?> resolveTargetSelfClass(Intent intent, boolean requestFromLauncher) {
+        if (requestFromLauncher || intent == null) {
+            return Freeze.class;
+        }
+        try {
+            Serializable s = intent.getSerializableExtra("class");
+            if (s instanceof Class) {
+                Class<?> cls = (Class<?>) s;
+                if (Activity.class.isAssignableFrom(cls)
+                        && LauncherShortcutUtils.isAllowedShortcutClass(cls.getName())) {
+                    return cls;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return Freeze.class;
+    }
+
+    private void bindViews() {
+        mPreviewNameTextView = findViewById(R.id.lscaga_preview_name_textView);
+        mPreviewPackageTextView = findViewById(R.id.lscaga_preview_package_textView);
+        mPackageEditText = findViewById(R.id.lscaga_package_editText);
+        mDisplayNameEditText = findViewById(R.id.lscaga_displayName_editText);
+        mTargetEditText = findViewById(R.id.lscaga_target_editText);
+        mTaskEditText = findViewById(R.id.lscaga_task_editText);
+        mIdEditText = findViewById(R.id.lscaga_id_editText);
+        mIconImageButton = findViewById(R.id.lscaga_icon_imageButton);
+        mAdvancedToggleButton = findViewById(R.id.lscaga_advanced_toggle_button);
+        mAdvancedContainer = findViewById(R.id.lscaga_advanced_container);
+        mGenerateButton = findViewById(R.id.lscaga_generate_button);
+        mSimulateButton = findViewById(R.id.lscaga_simulate_button);
     }
 
     @Override
@@ -93,8 +165,9 @@ public class LauncherShortcutConfirmAndGenerateActivity extends FreezeYouBaseAct
         MenuInflater inflater = getMenuInflater();
         inflater.inflate(R.menu.lscaga_menu, menu);
         String cTheme = ThemeUtils.getUiTheme(this);
-        if ("white".equals(cTheme) || "default".equals(cTheme))
+        if ("white".equals(cTheme) || "default".equals(cTheme)) {
             menu.findItem(R.id.lscaga_menu_help).setIcon(R.drawable.ic_action_help_outline_light);
+        }
         return true;
     }
 
@@ -118,44 +191,42 @@ public class LauncherShortcutConfirmAndGenerateActivity extends FreezeYouBaseAct
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         switch (requestCode) {
-            case 8:
-                if (resultCode == RESULT_OK) {
-                    EditText lscaga_target_editText = findViewById(R.id.lscaga_target_editText);
-                    EditText lscaga_id_editText = findViewById(R.id.lscaga_id_editText);
-                    ImageButton lscaga_icon_imageButton = findViewById(R.id.lscaga_icon_imageButton);
-                    EditText lscaga_displayName_editText = findViewById(R.id.lscaga_displayName_editText);
-                    lscaga_target_editText.setText(data.getStringExtra("name"));
-                    lscaga_id_editText.setText(data.getStringExtra("id"));
-                    lscaga_displayName_editText.setText(data.getStringExtra("label"));
+            case REQUEST_TARGET:
+                if (resultCode == RESULT_OK && data != null) {
+                    mDraft.target = checkAndAvoidNull(data.getStringExtra("name"), "");
+                    mDraft.shortcutId = checkAndAvoidNull(data.getStringExtra("id"), mDraft.shortcutId);
+                    mDraft.displayName = checkAndAvoidNull(data.getStringExtra("label"), mDraft.displayName);
                     Bitmap bm = data.getParcelableExtra("icon");
                     if (bm != null) {
-                        finalDrawable = new BitmapDrawable(bm);
-                        lscaga_icon_imageButton.setImageDrawable(finalDrawable);
+                        mDraft.finalDrawable = new BitmapDrawable(getApplicationContext().getResources(), bm);
                     }
-                    updateActionButtons(
-                            findViewById(R.id.lscaga_generate_button),
-                            findViewById(R.id.lscaga_simulate_button),
-                            lscaga_target_editText);
-                } else if (activityShortcutMode
-                        && ((EditText) findViewById(R.id.lscaga_target_editText)).length() == 0) {
+                    applyModeAndDraftToViews();
+                } else if (mDraft.activityShortcutMode && mDraft.target.isEmpty()) {
                     // The pick is the whole point of this screen; a cancelled picker leaves
                     // nothing to generate.
                     finish();
                 }
                 break;
-            case 11:
-                if (resultCode == RESULT_OK) {
+            case REQUEST_PACKAGE:
+                if (resultCode == RESULT_OK && data != null) {
                     setIntent(data);
                     // A different package means a different activity list, so ask again.
-                    openTargetPickerOnNextInit = activityShortcutMode;
-                    init();
+                    mDraft.openTargetPickerOnNextInit = mDraft.activityShortcutMode;
+                    initializeDraftFromIntent(data);
+                    applyModeAndDraftToViews();
+                    if (mDraft.openTargetPickerOnNextInit) {
+                        mDraft.openTargetPickerOnNextInit = false;
+                        startSelectTargetActivityForResult(mDraft.pkgName);
+                    }
                 }
                 break;
-            case 21:
-                if (resultCode == RESULT_OK) {
-                    finalDrawable = new BitmapDrawable((Bitmap) data.getParcelableExtra("Icon"));
-                    ImageButton lscaga_icon_imageButton = findViewById(R.id.lscaga_icon_imageButton);
-                    lscaga_icon_imageButton.setImageDrawable(finalDrawable);
+            case REQUEST_ICON:
+                if (resultCode == RESULT_OK && data != null) {
+                    Bitmap iconBitmap = data.getParcelableExtra("Icon");
+                    if (iconBitmap != null) {
+                        mDraft.finalDrawable = new BitmapDrawable(getApplicationContext().getResources(), iconBitmap);
+                        mIconImageButton.setImageDrawable(mDraft.finalDrawable);
+                    }
                 }
                 break;
             default:
@@ -166,13 +237,8 @@ public class LauncherShortcutConfirmAndGenerateActivity extends FreezeYouBaseAct
     @Override
     protected void onResume() {
         super.onResume();
-        // The picked target text comes back with the view state after init() has run, so the
-        // buttons are re-evaluated here rather than trusted from onCreate.
-        if (activityShortcutMode) {
-            updateActionButtons(
-                    findViewById(R.id.lscaga_generate_button),
-                    findViewById(R.id.lscaga_simulate_button),
-                    findViewById(R.id.lscaga_target_editText));
+        if (mDraft != null && mDraft.activityShortcutMode) {
+            updateActionButtons();
         }
     }
 
@@ -180,79 +246,196 @@ public class LauncherShortcutConfirmAndGenerateActivity extends FreezeYouBaseAct
         return s == null ? (alternate == null ? "" : alternate) : s;
     }
 
-    private void init() {
-        Intent intent = getIntent();
+    private void initializeDraftFromIntent(Intent source) {
+        String name = source == null ? getString(R.string.name)
+                : checkAndAvoidNull(source.getStringExtra("name"), getString(R.string.name));
+        String id = source == null ? Long.toString(new Date().getTime())
+                : checkAndAvoidNull(source.getStringExtra("id"), Long.toString(new Date().getTime()));
+        String pkgName = source == null ? getString(R.string.plsSelect)
+                : checkAndAvoidNull(source.getStringExtra("pkgName"), getString(R.string.plsSelect));
 
-        String name = checkAndAvoidNull(intent.getStringExtra("name"), getString(R.string.name));
-        String id = checkAndAvoidNull(intent.getStringExtra("id"), Long.toString(new Date().getTime())); // Not needed for launcher widget-like shortcuts
-        String pkgName = checkAndAvoidNull(intent.getStringExtra("pkgName"), getString(R.string.plsSelect));
-
-        Button lscaga_package_button = findViewById(R.id.lscaga_package_button);
-        Button lscaga_target_button = findViewById(R.id.lscaga_target_button);
-        Button lscaga_generate_button = findViewById(R.id.lscaga_generate_button);
-        Button lscaga_cancel_button = findViewById(R.id.lscaga_cancel_button);
-        Button lscaga_simulate_button = findViewById(R.id.lscaga_simulate_button);
-        EditText lscaga_package_editText = findViewById(R.id.lscaga_package_editText);
-        EditText lscaga_displayName_editText = findViewById(R.id.lscaga_displayName_editText);
-        EditText lscaga_target_editText = findViewById(R.id.lscaga_target_editText);
-        EditText lscaga_task_editText = findViewById(R.id.lscaga_task_editText);
-        EditText lscaga_id_editText = findViewById(R.id.lscaga_id_editText);
-        ImageButton lscaga_icon_imageButton = findViewById(R.id.lscaga_icon_imageButton);
-
-        processSelectedPackageEditText(pkgName, lscaga_package_editText);
-
-        processSelectPackageButton(lscaga_package_button);
-
-        processDisplayNameEditText(name, lscaga_displayName_editText);
-
+        mDraft.displayName = name;
+        mDraft.shortcutId = id;
+        mDraft.pkgName = pkgName;
         // In the activity-shortcut mode the target is the picked activity itself: no "launch
-        // the app" default and no re-picking. Both pickers below belong to the freeze flow.
-        if (!activityShortcutMode) {
-            processSelectedTargetEditText(pkgName, lscaga_target_editText);
-        }
-
-        processChangeIconImageButton(pkgName, lscaga_icon_imageButton);
-
-        if (!activityShortcutMode) {
-            processSelectTargetButton(pkgName, lscaga_target_button);
-        }
-
-        processTaskEditText(lscaga_task_editText);
-
-        processIDEditText(id, lscaga_id_editText);
-
-        processCancelButton(lscaga_cancel_button);
-
-        processSimulateButton(pkgName, lscaga_package_editText, lscaga_target_editText, lscaga_task_editText, lscaga_simulate_button);
-
-        processGenerateButton(lscaga_generate_button, lscaga_package_editText, lscaga_displayName_editText, lscaga_target_editText, lscaga_id_editText, lscaga_task_editText);
-
-        if (activityShortcutMode) {
-            hideFieldsThatBelongToFreezing();
-            hidePackagePicker(findViewById(R.id.lscaga_package_textView),
-                    findViewById(R.id.lscaga_package_linearLayout),
-                    findViewById(R.id.lscaga_package_hint_textView),
-                    findViewById(R.id.lscaga_displayName_textView));
-            prepareTargetAsReadOnly(lscaga_target_editText,
-                    findViewById(R.id.lscaga_target_button),
-                    findViewById(R.id.lscaga_target_hint_textView));
-            if (openTargetPickerOnNextInit) {
-                openTargetPickerOnNextInit = false;
-                startSelectTargetActivityForResult(pkgName);
-            }
-        }
-
-        updateActionButtons(lscaga_generate_button, lscaga_simulate_button, lscaga_target_editText);
-
+        // the app" default until the auto-opened picker returns.
+        mDraft.target = mDraft.activityShortcutMode ? "" : getString(R.string.launch);
+        mDraft.task = "";
+        mDraft.finalDrawable = resolveDefaultIcon(getApplicationContext(), pkgName);
     }
 
-    /**
-     * The attached task and the shortcut id are part of a freeze shortcut, not of one that starts
-     * an activity. The id is still needed to pin the shortcut: the picker supplies one per
-     * activity, and until then {@link #init()} has generated a timestamp, so it is never the
-     * freeze shortcut's id for this package. Every hidden view sits at the end of the layout's
-     * chain of rules, so nothing is positioned relative to them.
-     */
+    private Drawable resolveDefaultIcon(Context appContext, String pkgName) {
+        if (pkgName == null) {
+            return ContextCompat.getDrawable(appContext, R.drawable.grid_add);
+        }
+        switch (pkgName) {
+            case "cf.playhi.freezeyou.extra.fuf":
+            case "OF":
+            case "UF":
+            case "OO":
+            case "OOU":
+            case "FOQ":
+            case "OS":
+            case "OU":
+            case "UFU":
+                return ContextCompat.getDrawable(appContext, R.mipmap.ic_launcher_round);
+            case "cf.playhi.freezeyou.extra.oklock":
+                return ContextCompat.getDrawable(appContext, R.drawable.screenlock);
+            default:
+                if (pkgName.startsWith("CATEGORY") || pkgName.startsWith("FORCESTOPCATEGORY")) {
+                    return ContextCompat.getDrawable(appContext, R.mipmap.ic_launcher_round);
+                }
+                if (getString(R.string.plsSelect).equals(pkgName)) {
+                    return ContextCompat.getDrawable(appContext, R.drawable.grid_add);
+                }
+                return getApplicationIcon(
+                        appContext,
+                        pkgName,
+                        getApplicationInfoFromPkgName(pkgName, appContext),
+                        false
+                );
+        }
+    }
+
+    private void wireViewListeners() {
+        View.OnClickListener pickPackageListener = v -> startSelectPackageActivityForResult();
+        findViewById(R.id.lscaga_package_button).setOnClickListener(pickPackageListener);
+        mPackageEditText.setOnClickListener(pickPackageListener);
+
+        View.OnClickListener pickTargetListener = v -> {
+            if (!mDraft.activityShortcutMode) {
+                startSelectTargetActivityForResult(mDraft.pkgName);
+            }
+        };
+        findViewById(R.id.lscaga_target_button).setOnClickListener(pickTargetListener);
+        mTargetEditText.setOnClickListener(pickTargetListener);
+
+        mIconImageButton.setOnClickListener(v ->
+                startActivityForResult(
+                        new Intent(
+                                LauncherShortcutConfirmAndGenerateActivity.this,
+                                SelectShortcutIconActivity.class
+                        ),
+                        REQUEST_ICON
+                )
+        );
+
+        mAdvancedToggleButton.setOnClickListener(v -> {
+            mDraft.advancedExpanded = !mDraft.advancedExpanded;
+            updateAdvancedVisibility();
+        });
+
+        mDisplayNameEditText.addTextChangedListener(new SimpleAfterTextWatcher() {
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (!mBindingDraft) {
+                    mDraft.displayName = s.toString();
+                    updateHeaderPreview();
+                }
+            }
+        });
+        mTaskEditText.addTextChangedListener(new SimpleAfterTextWatcher() {
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (!mBindingDraft) {
+                    mDraft.task = s.toString();
+                }
+            }
+        });
+        mIdEditText.addTextChangedListener(new SimpleAfterTextWatcher() {
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (!mBindingDraft) {
+                    mDraft.shortcutId = s.toString();
+                }
+            }
+        });
+
+        findViewById(R.id.lscaga_cancel_button).setOnClickListener(v -> finish());
+        mSimulateButton.setOnClickListener(v -> onSimulateClicked());
+        mGenerateButton.setOnClickListener(v -> onGenerateClicked());
+    }
+
+    private void applyModeAndDraftToViews() {
+        mBindingDraft = true;
+        try {
+            mPackageEditText.setText(mDraft.pkgName);
+            mDisplayNameEditText.setText(mDraft.displayName);
+            mTargetEditText.setText(mDraft.target);
+            mTaskEditText.setText(mDraft.task);
+            mIdEditText.setText(mDraft.shortcutId);
+            if (mDraft.finalDrawable != null) {
+                mIconImageButton.setImageDrawable(mDraft.finalDrawable);
+            }
+        } finally {
+            mBindingDraft = false;
+        }
+
+        updateHeaderPreview();
+
+        if (mDraft.activityShortcutMode) {
+            hidePackagePicker();
+            hideFieldsThatBelongToFreezing();
+            prepareTargetAsReadOnly();
+            mAdvancedToggleButton.setVisibility(View.GONE);
+            mAdvancedContainer.setVisibility(View.VISIBLE);
+        } else {
+            showPackagePickerAndFreezingFields();
+            mAdvancedToggleButton.setVisibility(View.VISIBLE);
+            updateAdvancedVisibility();
+        }
+
+        updateSimulateVisibility();
+        updateActionButtons();
+    }
+
+    private void updateHeaderPreview() {
+        String namePreview = mDraft.displayName.trim().isEmpty()
+                ? getString(R.string.name)
+                : mDraft.displayName;
+        mPreviewNameTextView.setText(namePreview);
+
+        boolean hasPkg = mDraft.pkgName != null
+                && !mDraft.pkgName.trim().isEmpty()
+                && !getString(R.string.plsSelect).equals(mDraft.pkgName);
+        if (hasPkg) {
+            mPreviewPackageTextView.setText(mDraft.pkgName);
+            mPreviewPackageTextView.setVisibility(View.VISIBLE);
+        } else {
+            mPreviewPackageTextView.setVisibility(View.GONE);
+        }
+    }
+
+    private void updateAdvancedVisibility() {
+        if (mDraft.activityShortcutMode) {
+            return;
+        }
+        mAdvancedContainer.setVisibility(mDraft.advancedExpanded ? View.VISIBLE : View.GONE);
+        mAdvancedToggleButton.setText(
+                mDraft.advancedExpanded ? R.string.hideAdvancedOptions : R.string.showAdvancedOptions
+        );
+    }
+
+    private void showPackagePickerAndFreezingFields() {
+        int[] visibleIds = {
+                R.id.lscaga_package_textView,
+                R.id.lscaga_package_linearLayout,
+                R.id.lscaga_package_hint_textView,
+                R.id.lscaga_target_button,
+                R.id.lscaga_target_hint_textView,
+                R.id.lscaga_task_textView,
+                R.id.lscaga_task_editText,
+                R.id.lscaga_id_textView,
+                R.id.lscaga_id_editText
+        };
+        for (int id : visibleIds) {
+            View view = findViewById(id);
+            if (view != null) {
+                view.setVisibility(View.VISIBLE);
+            }
+        }
+    }
+
     private void hideFieldsThatBelongToFreezing() {
         int[] ids = {
                 R.id.lscaga_task_textView,
@@ -268,185 +451,51 @@ public class LauncherShortcutConfirmAndGenerateActivity extends FreezeYouBaseAct
         }
     }
 
-    /**
-     * The package is the context the owner came from: the menu item lives inside one
-     * application, and repointing the shortcut at another one would cascade into re-picking
-     * the activity anyway. The label above the name is re-anchored to the top of the screen,
-     * because the hidden rows sit at the head of the RelativeLayout's below-chain.
-     */
-    private void hidePackagePicker(View packageLabel, View packageRow, View packageHint,
-                                   View displayNameLabel) {
-        for (View view : new View[]{packageLabel, packageRow, packageHint}) {
-            view.setVisibility(View.GONE);
+    private void hidePackagePicker() {
+        int[] ids = {
+                R.id.lscaga_package_textView,
+                R.id.lscaga_package_linearLayout,
+                R.id.lscaga_package_hint_textView
+        };
+        for (int id : ids) {
+            View view = findViewById(id);
+            if (view != null) {
+                view.setVisibility(View.GONE);
+            }
         }
-        RelativeLayout.LayoutParams layoutParams =
-                (RelativeLayout.LayoutParams) displayNameLabel.getLayoutParams();
-        layoutParams.addRule(RelativeLayout.BELOW, 0);
-        layoutParams.addRule(RelativeLayout.ALIGN_PARENT_TOP);
-        displayNameLabel.setLayoutParams(layoutParams);
     }
 
-    /**
-     * The picked activity IS the target: the freeze flow's "launch the app" default and the
-     * re-picking button do not apply here, the row only confirms what was picked. It stays
-     * empty until the auto-opened picker returns.
-     */
-    private void prepareTargetAsReadOnly(EditText targetText, View targetButton, View targetHint) {
-        targetText.setText("");
-        targetText.setKeyListener(null);
-        targetText.setCursorVisible(false);
-        targetButton.setVisibility(View.GONE);
-        targetHint.setVisibility(View.GONE);
+    private void prepareTargetAsReadOnly() {
+        mTargetEditText.setKeyListener(null);
+        mTargetEditText.setCursorVisible(false);
+        findViewById(R.id.lscaga_target_button).setVisibility(View.GONE);
+        findViewById(R.id.lscaga_target_hint_textView).setVisibility(View.GONE);
     }
 
-    /**
-     * Generating before an activity is picked would silently produce a launch-the-app
-     * shortcut, and the cancel case closes the screen instead.
-     */
-    private void updateActionButtons(Button generateButton, Button simulateButton, EditText targetText) {
-        if (!activityShortcutMode) {
+    private void updateActionButtons() {
+        if (!mDraft.activityShortcutMode) {
+            mGenerateButton.setEnabled(true);
+            mSimulateButton.setEnabled(true);
             return;
         }
-        boolean picked = targetText.length() > 0;
-        generateButton.setEnabled(picked);
-        simulateButton.setEnabled(picked);
+        boolean picked = mTargetEditText.length() > 0;
+        mGenerateButton.setEnabled(picked);
+        mSimulateButton.setEnabled(picked);
     }
 
-    private void processDisplayNameEditText(String name, EditText lscaga_displayName_editText) {
-        lscaga_displayName_editText.setText(name);
-    }
-
-    private void processSelectedTargetEditText(final String pkgName, EditText lscaga_target_editText) {
-        lscaga_target_editText.setText(R.string.launch);
-        lscaga_target_editText.setOnClickListener(v -> startSelectTargetActivityForResult(pkgName));
-    }
-
-    private void processSelectedPackageEditText(String pkgName, EditText lscaga_package_editText) {
-        lscaga_package_editText.setText(pkgName);
-        lscaga_package_editText.setOnClickListener(v -> startSelectPackageActivityForResult());
-    }
-
-    private void processTaskEditText(EditText lscaga_task_editText) {
-        lscaga_task_editText.setText("");
-    }
-
-    private void processIDEditText(String id, EditText lscaga_id_editText) {
-        lscaga_id_editText.setText(id);
-    }
-
-    private void processChangeIconImageButton(String pkgName, ImageButton lscaga_icon_imageButton) {
-        int widthAndHeight = (int) (getResources().getDisplayMetrics().widthPixels * 0.35);
-        if (widthAndHeight <= 0)
-            widthAndHeight = 1;
-        ViewGroup.LayoutParams layoutParams = lscaga_icon_imageButton.getLayoutParams();
-        layoutParams.height = widthAndHeight;
-        layoutParams.width = widthAndHeight;
-        lscaga_icon_imageButton.setLayoutParams(layoutParams);
-        if (pkgName != null) {
-            switch (pkgName) {
-                case "cf.playhi.freezeyou.extra.fuf":
-                case "OF":
-                case "UF":
-                case "OO":
-                case "OOU":
-                case "FOQ":
-                case "OS":
-                case "OU":
-                case "UFU":
-                    finalDrawable = getResources().getDrawable(R.mipmap.ic_launcher_round);
-                    break;
-                case "cf.playhi.freezeyou.extra.oklock":
-                    finalDrawable = getResources().getDrawable(R.drawable.screenlock);
-                    break;
-                default:
-                    if (pkgName.startsWith("CATEGORY") || pkgName.startsWith("FORCESTOPCATEGORY")) {
-                        finalDrawable = getResources().getDrawable(R.mipmap.ic_launcher_round);
-                        break;
-                    }
-                    finalDrawable = getString(R.string.plsSelect).equals(pkgName)
-                            ?
-                            getResources().getDrawable(R.drawable.grid_add)
-                            :
-                            getApplicationIcon(
-                                    this,
-                                    pkgName,
-                                    getApplicationInfoFromPkgName(pkgName, this),
-                                    false
-                            );
-                    break;
-            }
-
-            lscaga_icon_imageButton.setImageDrawable(finalDrawable);
-            lscaga_icon_imageButton.setOnClickListener(v ->
-                    startActivityForResult(
-                            new Intent(
-                                    LauncherShortcutConfirmAndGenerateActivity.this,
-                                    SelectShortcutIconActivity.class
-                            ),
-                            21
-                    )
-            );
+    private void updateSimulateVisibility() {
+        if (mDraft.pkgName == null
+                || mDraft.pkgName.trim().isEmpty()
+                || getString(R.string.plsSelect).equals(mDraft.pkgName)
+                || isBatchOrSystemShortcut(mDraft.pkgName)) {
+            mSimulateButton.setVisibility(View.GONE);
+        } else {
+            mSimulateButton.setVisibility(View.VISIBLE);
         }
-    }
-
-    private void processSelectPackageButton(Button lscaga_package_button) {
-        lscaga_package_button.setOnClickListener(v -> startSelectPackageActivityForResult());
-    }
-
-    private void processSelectTargetButton(final String pkgName, Button lscaga_target_button) {
-        lscaga_target_button.setOnClickListener(v -> startSelectTargetActivityForResult(pkgName));
-    }
-
-    private void processGenerateButton(Button lscaga_generate_button, final EditText lscaga_package_editText, final EditText lscaga_displayName_editText, final EditText lscaga_target_editText, final EditText lscaga_id_editText, final EditText lscaga_task_editText) {
-
-        lscaga_generate_button.setOnClickListener(v -> {
-            Context context = getApplicationContext();
-            String pkgName = lscaga_package_editText.getText().toString();
-            String title = lscaga_displayName_editText.getText().toString();
-            String target = lscaga_target_editText.getText().toString();
-            String tasks = lscaga_task_editText.getText().toString();
-            target = FUFUtils.normalizeSelectedTarget(this, target);
-            if (requestFromLauncher) {
-                Intent shortcutIntent = new Intent(LauncherShortcutConfirmAndGenerateActivity.this, Freeze.class);
-                shortcutIntent.putExtra("pkgName", pkgName);
-                shortcutIntent.putExtra("target", target);
-                shortcutIntent.putExtra("tasks", tasks);
-                shortcutIntent.putExtra("justLaunch", activityShortcutMode);
-                ShortcutTokenUtils.attachToken(shortcutIntent, ShortcutTokenUtils.ACTION_FREEZE);
-                Intent intent = new Intent();
-                intent.putExtra(Intent.EXTRA_SHORTCUT_INTENT, shortcutIntent);
-                intent.putExtra(Intent.EXTRA_SHORTCUT_NAME, title);
-                intent.putExtra(Intent.EXTRA_SHORTCUT_ICON, getBitmapFromDrawable(finalDrawable));
-                setResult(RESULT_OK, intent);
-                finish();
-            } else {
-                String shortcutId = lscaga_id_editText.getText().toString();
-                // An empty id makes ShortcutInfo.Builder throw; fall back to a time-based one.
-                if (shortcutId.trim().isEmpty()) {
-                    shortcutId = Long.toString(new java.util.Date().getTime());
-                }
-                createShortCut(
-                        title,
-                        pkgName,
-                        finalDrawable,
-                        targetSelfCls,
-                        shortcutId,
-                        context,
-                        target,
-                        tasks,
-                        activityShortcutMode
-                );
-            }
-        });
-
-    }
-
-    private void processCancelButton(Button lscaga_cancel_button) {
-        lscaga_cancel_button.setOnClickListener(v -> finish());
     }
 
     private boolean isBatchOrSystemShortcut(String pkgName) {
-        if (targetSelfCls != null && !Freeze.class.equals(targetSelfCls)) {
+        if (mDraft.targetSelfCls != null && !Freeze.class.equals(mDraft.targetSelfCls)) {
             return true;
         }
         if (pkgName == null) {
@@ -469,41 +518,182 @@ public class LauncherShortcutConfirmAndGenerateActivity extends FreezeYouBaseAct
         }
     }
 
-    private void processSimulateButton(
-            final String pkgName,
-            final EditText lscaga_package_editText,
-            final EditText lscaga_target_editText,
-            final EditText lscaga_task_editText,
-            final Button lscaga_simulate_button
-    ) {
-        if (pkgName == null || pkgName.trim().isEmpty() || pkgName.equals(getString(R.string.plsSelect)) || isBatchOrSystemShortcut(pkgName)) {
-            lscaga_simulate_button.setVisibility(View.GONE);
+    private void syncDraftFromInputs() {
+        mDraft.pkgName = mPackageEditText.getText().toString();
+        mDraft.displayName = mDisplayNameEditText.getText().toString();
+        mDraft.target = mTargetEditText.getText().toString();
+        mDraft.task = mTaskEditText.getText().toString();
+        mDraft.shortcutId = mIdEditText.getText().toString();
+    }
+
+    private void onGenerateClicked() {
+        syncDraftFromInputs();
+        String pkgName = mDraft.pkgName;
+        if (!mDraft.activityShortcutMode
+                && (pkgName == null || pkgName.trim().isEmpty() || getString(R.string.plsSelect).equals(pkgName))) {
+            showToast(this, R.string.plsSelect);
             return;
         }
-        lscaga_simulate_button.setVisibility(View.VISIBLE);
-        lscaga_simulate_button.setOnClickListener(v -> {
-            String currentPkgName = lscaga_package_editText.getText().toString();
-            if (currentPkgName.isEmpty() || currentPkgName.equals(getString(R.string.plsSelect))) {
-                return;
+        Drawable icon = mDraft.finalDrawable;
+        if (icon == null) {
+            icon = ContextCompat.getDrawable(getApplicationContext(), R.drawable.grid_add);
+        }
+        Context context = getApplicationContext();
+        String title = mDraft.displayName;
+        String rawTarget = mDraft.target;
+        String tasks = mDraft.task;
+        String normalizedTarget = FUFUtils.normalizeSelectedTarget(this, rawTarget);
+        if (mDraft.requestFromLauncher) {
+            Intent shortcutIntent = new Intent(LauncherShortcutConfirmAndGenerateActivity.this, Freeze.class);
+            shortcutIntent.putExtra("pkgName", pkgName);
+            shortcutIntent.putExtra("target", normalizedTarget);
+            shortcutIntent.putExtra("tasks", tasks);
+            shortcutIntent.putExtra("justLaunch", mDraft.activityShortcutMode);
+            ShortcutTokenUtils.attachToken(shortcutIntent, ShortcutTokenUtils.ACTION_FREEZE);
+            Intent intent = new Intent();
+            intent.putExtra(Intent.EXTRA_SHORTCUT_INTENT, shortcutIntent);
+            intent.putExtra(Intent.EXTRA_SHORTCUT_NAME, title);
+            intent.putExtra(Intent.EXTRA_SHORTCUT_ICON, getBitmapFromDrawable(icon));
+            setResult(RESULT_OK, intent);
+            finish();
+        } else {
+            String shortcutId = mDraft.shortcutId;
+            // An empty id makes ShortcutInfo.Builder throw; fall back to a time-based one.
+            if (shortcutId == null || shortcutId.trim().isEmpty()) {
+                shortcutId = Long.toString(new Date().getTime());
             }
-            String target = lscaga_target_editText.getText().toString();
-            String tasks = lscaga_task_editText.getText().toString();
-            target = FUFUtils.normalizeSelectedTarget(this, target);
-            Intent simIntent = new Intent(LauncherShortcutConfirmAndGenerateActivity.this, Freeze.class)
-                    .putExtra("pkgName", currentPkgName)
-                    .putExtra("target", target)
-                    .putExtra("tasks", tasks)
-                    .putExtra("justLaunch", activityShortcutMode);
-            ShortcutTokenUtils.attachToken(simIntent, ShortcutTokenUtils.ACTION_FREEZE);
-            startActivity(simIntent);
-        });
+            createShortCut(
+                    title,
+                    pkgName,
+                    icon,
+                    mDraft.targetSelfCls,
+                    shortcutId,
+                    context,
+                    normalizedTarget,
+                    tasks,
+                    mDraft.activityShortcutMode
+            );
+        }
+    }
+
+    private void onSimulateClicked() {
+        syncDraftFromInputs();
+        final String currentPkgName = mDraft.pkgName;
+        if (currentPkgName == null
+                || currentPkgName.trim().isEmpty()
+                || getString(R.string.plsSelect).equals(currentPkgName)) {
+            return;
+        }
+        final String rawTarget = mDraft.target;
+        final String tasks = mDraft.task;
+        final String normalizedTarget = FUFUtils.normalizeSelectedTarget(this, rawTarget);
+        final String displayTarget = rawTarget == null || rawTarget.trim().isEmpty()
+                ? getString(R.string.launch)
+                : rawTarget.trim();
+
+        boolean frozen = realGetFrozenStatus(this, currentPkgName, null);
+        boolean isCritical = !CriticalPackagesUtils
+                .findCriticalPackages(this, Collections.singletonList(currentPkgName))
+                .isEmpty();
+        String clickAction = SettingsUtils.resolveShortcutClickAction();
+        boolean openAfterUnfreeze = openImmediatelyAfterUnfreezeUseShortcutAutoFUF.getValue(null);
+        boolean confirmBeforeFreeze = needConfirmWhenFreezeUseShortcutAutoFUF.getValue(null);
+
+        @StringRes int actionResId = describeShortcutAction(
+                clickAction,
+                frozen,
+                openAfterUnfreeze,
+                confirmBeforeFreeze,
+                isCritical,
+                mDraft.activityShortcutMode,
+                normalizedTarget
+        );
+
+        String message = buildSimulateConfirmationMessage(
+                getString(actionResId),
+                currentPkgName,
+                getString(R.string.shortcutTargetValue, displayTarget),
+                tasks != null && !tasks.trim().isEmpty()
+                        ? getString(R.string.shortcutTaskValue, tasks.trim())
+                        : null
+        );
+
+        FreezeYouAlertDialogBuilder(this)
+                .setTitle(R.string.testShortcut)
+                .setMessage(message)
+                .setPositiveButton(R.string.runNow, (dialog, which) ->
+                        launchSimulateIntent(currentPkgName, normalizedTarget, tasks))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void launchSimulateIntent(String pkgName, String normalizedTarget, String tasks) {
+        Intent simIntent = new Intent(LauncherShortcutConfirmAndGenerateActivity.this, Freeze.class)
+                .putExtra("pkgName", pkgName)
+                .putExtra("target", normalizedTarget)
+                .putExtra("tasks", tasks)
+                .putExtra("justLaunch", mDraft.activityShortcutMode);
+        ShortcutTokenUtils.attachToken(simIntent, ShortcutTokenUtils.ACTION_FREEZE);
+        startActivity(simIntent);
+    }
+
+    /**
+     * Resolves which Freeze.class outcome tapping the generated shortcut will trigger, mirroring
+     * {@link cf.playhi.freezeyou.viewmodel.FreezeActivityViewModel#go()}.
+     */
+    @StringRes
+    public static int describeShortcutAction(
+            String clickAction,
+            boolean frozen,
+            boolean openAfterUnfreeze,
+            boolean confirmBeforeFreeze,
+            boolean isCritical,
+            boolean justLaunch,
+            String normalizedTarget
+    ) {
+        if (justLaunch) {
+            return frozen ? R.string.UFAndRun : R.string.launch;
+        }
+        boolean onlyUnfreeze = FUFUtils.isOnlyUnfreezeTarget(normalizedTarget);
+        if ("toggle".equals(clickAction)) {
+            if (frozen) {
+                return (openAfterUnfreeze && !onlyUnfreeze)
+                        ? R.string.UFAndRun
+                        : R.string.UFImmediately;
+            }
+            return (isCritical || confirmBeforeFreeze)
+                    ? R.string.chooseAction
+                    : R.string.freezeImmediately;
+        }
+        if ("open_and_uf".equals(clickAction)) {
+            if (onlyUnfreeze) {
+                return R.string.onlyUnfreeze;
+            }
+            return frozen ? R.string.UFAndRun : R.string.launch;
+        }
+        return R.string.chooseAction;
+    }
+
+    public static String buildSimulateConfirmationMessage(
+            String actionLabel,
+            String pkgName,
+            String targetLine,
+            String taskLine
+    ) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(actionLabel).append('\n').append(pkgName).append('\n').append(targetLine);
+        if (taskLine != null && !taskLine.trim().isEmpty()) {
+            sb.append('\n').append(taskLine);
+        }
+        return sb.toString();
     }
 
     private void startSelectPackageActivityForResult() {
         startActivityForResult(
                 new Intent(LauncherShortcutConfirmAndGenerateActivity.this, FUFLauncherShortcutCreator.class)
                         .putExtra("returnPkgName", true),
-                11);
+                REQUEST_PACKAGE
+        );
     }
 
     private void startSelectTargetActivityForResult(final String pkgName) {
@@ -524,16 +714,26 @@ public class LauncherShortcutConfirmAndGenerateActivity extends FreezeYouBaseAct
                             LauncherShortcutConfirmAndGenerateActivity.this,
                             SelectTargetActivityActivity.class)
                             .putExtra("pkgName", pkgName)
-                            .putExtra("activityShortcutMode", activityShortcutMode),
-                    8);
+                            .putExtra("activityShortcutMode", mDraft.activityShortcutMode),
+                    REQUEST_TARGET
+            );
         } catch (PackageManager.NameNotFoundException e) {
             e.printStackTrace();
             showToast(LauncherShortcutConfirmAndGenerateActivity.this, R.string.packageNotFound);
         } catch (Exception e) {
             e.printStackTrace();
             showToast(LauncherShortcutConfirmAndGenerateActivity.this,
-                    R.string.failed + File.separator + e.getLocalizedMessage());
+                    getString(R.string.failed) + File.separator + e.getLocalizedMessage());
         }
     }
 
+    private abstract static class SimpleAfterTextWatcher implements TextWatcher {
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+        }
+
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) {
+        }
+    }
 }
