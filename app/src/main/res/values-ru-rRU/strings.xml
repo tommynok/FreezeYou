@@ -272,7 +272,7 @@
     <string name="createLauncherShortcut">Создать ярлык на рабочем столе</string>
     <string name="name">Название</string>
     <string name="icon">Значок</string>
-    <string name="target">Цель</string>
+    <string name="target">Активити (экран) запуска</string>
     <string name="shortcutTargetFieldHint">По умолчанию ярлык запускает приложение. Нажмите «...», чтобы выбрать другое активити (экран) из списка доступных к запуску.</string>
     <string name="generate">Создать</string>
     <string name="plsSelect">Пожалуйста, выберите</string>
@@ -647,6 +647,6 @@
     <string name="tapIconToChange">Нажмите на значок для изменения</string>
     <string name="testShortcut">Тест ярлыка</string>
     <string name="runNow">Выполнить</string>
-    <string name="shortcutTargetValue">Цель: %1$s</string>
+    <string name="shortcutTargetValue">Активити (экран) запуска: %1$s</string>
     <string name="shortcutTaskValue">Задача: %1$s</string>
 </resources>

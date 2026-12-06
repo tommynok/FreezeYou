@@ -278,7 +278,7 @@
     <string name="createLauncherShortcut">创建桌面快捷方式</string>
     <string name="name">名称</string>
     <string name="icon">图标</string>
-    <string name="target">目标</string>
+    <string name="target">启动界面（Activity）</string>
     <string name="shortcutTargetFieldHint">默认情况下，快捷方式启动应用本身。点按 … 可从可启动列表中选择其他界面（activity）。</string>
     <string name="generate">生成</string>
     <string name="plsSelect">请选择</string>
@@ -652,6 +652,6 @@
     <string name="tapIconToChange">点击图标以更改</string>
     <string name="testShortcut">测试快捷方式</string>
     <string name="runNow">立即执行</string>
-    <string name="shortcutTargetValue">目标：%1$s</string>
+    <string name="shortcutTargetValue">启动界面（Activity）：%1$s</string>
     <string name="shortcutTaskValue">任务：%1$s</string>
 </resources>

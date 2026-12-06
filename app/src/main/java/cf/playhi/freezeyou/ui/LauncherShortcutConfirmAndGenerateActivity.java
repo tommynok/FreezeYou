@@ -26,6 +26,8 @@ import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.google.android.material.button.MaterialButton;
+
 import java.io.File;
 import java.io.Serializable;
 import java.util.Collections;
@@ -90,7 +92,7 @@ public class LauncherShortcutConfirmAndGenerateActivity extends FreezeYouBaseAct
     private EditText mTaskEditText;
     private EditText mIdEditText;
     private ImageButton mIconImageButton;
-    private Button mAdvancedToggleButton;
+    private MaterialButton mAdvancedToggleButton;
     private LinearLayout mAdvancedContainer;
     private Button mGenerateButton;
     private Button mSimulateButton;
@@ -378,7 +380,7 @@ public class LauncherShortcutConfirmAndGenerateActivity extends FreezeYouBaseAct
             hideFieldsThatBelongToFreezing();
             prepareTargetAsReadOnly();
             mAdvancedToggleButton.setVisibility(View.GONE);
-            mAdvancedContainer.setVisibility(View.VISIBLE);
+            mAdvancedContainer.setVisibility(View.GONE);
         } else {
             showPackagePickerAndFreezingFields();
             mAdvancedToggleButton.setVisibility(View.VISIBLE);
@@ -413,6 +415,9 @@ public class LauncherShortcutConfirmAndGenerateActivity extends FreezeYouBaseAct
         mAdvancedContainer.setVisibility(mDraft.advancedExpanded ? View.VISIBLE : View.GONE);
         mAdvancedToggleButton.setText(
                 mDraft.advancedExpanded ? R.string.hideAdvancedOptions : R.string.showAdvancedOptions
+        );
+        mAdvancedToggleButton.setIconResource(
+                mDraft.advancedExpanded ? R.drawable.ic_expand_less : R.drawable.ic_expand_more
         );
     }
 

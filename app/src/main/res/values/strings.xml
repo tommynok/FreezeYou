@@ -272,7 +272,7 @@
     <string name="createLauncherShortcut">Create Launcher Shortcut</string>
     <string name="name">Name</string>
     <string name="icon">Icon</string>
-    <string name="target">Target</string>
+    <string name="target">Activity (screen) to launch</string>
     <string name="shortcutTargetFieldHint">By default the shortcut launches the app. Tap … to pick a different activity (screen) from the list of ones available to launch.</string>
     <string name="generate">Create</string>
     <string name="plsSelect">Please select</string>
@@ -761,6 +761,6 @@
     <string name="tapIconToChange">Tap icon to change</string>
     <string name="testShortcut">Test shortcut</string>
     <string name="runNow">Run now</string>
-    <string name="shortcutTargetValue">Target: %1$s</string>
+    <string name="shortcutTargetValue">Activity (screen) to launch: %1$s</string>
     <string name="shortcutTaskValue">Task: %1$s</string>
 </resources>

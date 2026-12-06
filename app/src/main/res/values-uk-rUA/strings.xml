@@ -272,7 +272,7 @@
     <string name="createLauncherShortcut">Створити ярлик на робочому столі</string>
     <string name="name">Назва</string>
     <string name="icon">Значок</string>
-    <string name="target">Ціль</string>
+    <string name="target">Активіті (екран) запуску</string>
     <string name="shortcutTargetFieldHint">За замовчуванням ярлик запускає додаток. Натисніть «...», щоб вибрати інше активіті (екран) зі списку доступних для запуску.</string>
     <string name="generate">Створити</string>
     <string name="plsSelect">Будь ласка, оберіть</string>
@@ -647,6 +647,6 @@
     <string name="tapIconToChange">Натисніть на значок для зміни</string>
     <string name="testShortcut">Тест ярлика</string>
     <string name="runNow">Виконати</string>
-    <string name="shortcutTargetValue">Ціль: %1$s</string>
+    <string name="shortcutTargetValue">Активіті (екран) запуску: %1$s</string>
     <string name="shortcutTaskValue">Завдання: %1$s</string>
 </resources>

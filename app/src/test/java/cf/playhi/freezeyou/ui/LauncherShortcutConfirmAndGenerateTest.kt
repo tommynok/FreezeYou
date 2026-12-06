@@ -13,6 +13,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import com.google.android.material.button.MaterialButton
 import cf.playhi.freezeyou.Freeze
 import cf.playhi.freezeyou.R
 import cf.playhi.freezeyou.utils.FUFUtils
@@ -134,27 +135,27 @@ class LauncherShortcutConfirmAndGenerateTest {
     @Test
     fun `buildSimulateConfirmationMessage omits blank task line and preserves order`() {
         assertEquals(
-            "Заморозка немедленно\ncom.example.app\nЦель: Запуск",
+            "Заморозка немедленно\ncom.example.app\nАктивити (экран) запуска: Запуск",
             LauncherShortcutConfirmAndGenerateActivity.buildSimulateConfirmationMessage(
                 "Заморозка немедленно",
                 "com.example.app",
-                "Цель: Запуск",
+                "Активити (экран) запуска: Запуск",
                 "  "
             )
         )
         assertEquals(
-            "Разморозка и запуск\ncom.example.app\nЦель: Запуск\nЗадача: ping",
+            "Разморозка и запуск\ncom.example.app\nАктивити (экран) запуска: Запуск\nЗадача: ping",
             LauncherShortcutConfirmAndGenerateActivity.buildSimulateConfirmationMessage(
                 "Разморозка и запуск",
                 "com.example.app",
-                "Цель: Запуск",
+                "Активити (экран) запуска: Запуск",
                 "Задача: ping"
             )
         )
     }
 
     @Test
-    fun `advanced options start collapsed and draft state including icon survives recreation`() {
+    fun `activity selector stays visible while advanced options start collapsed and survive recreation`() {
         val intent = Intent(
             RuntimeEnvironment.getApplication(),
             LauncherShortcutConfirmAndGenerateActivity::class.java
@@ -168,12 +169,17 @@ class LauncherShortcutConfirmAndGenerateTest {
         ).setup()
         var activity = controller.get()
 
-        val toggleButton = activity.findViewById<Button>(R.id.lscaga_advanced_toggle_button)
+        val toggleButton = activity.findViewById<MaterialButton>(R.id.lscaga_advanced_toggle_button)
         val advancedContainer = activity.findViewById<LinearLayout>(R.id.lscaga_advanced_container)
+        val targetRow = activity.findViewById<View>(R.id.lscaga_target_linearLayout)
+        val targetLabel = activity.findViewById<TextView>(R.id.lscaga_target_textView)
         val nameField = activity.findViewById<EditText>(R.id.lscaga_displayName_editText)
         val previewName = activity.findViewById<TextView>(R.id.lscaga_preview_name_textView)
 
+        assertEquals(View.VISIBLE, targetRow.visibility)
+        assertEquals("Активити (экран) запуска", targetLabel.text.toString())
         assertEquals(View.VISIBLE, toggleButton.visibility)
+        assertNotNull(toggleButton.icon)
         assertEquals(View.GONE, advancedContainer.visibility)
         assertEquals("Показать дополнительные параметры", toggleButton.text.toString())
         assertEquals("Example App", previewName.text.toString())
@@ -246,11 +252,23 @@ class LauncherShortcutConfirmAndGenerateTest {
             activity.findViewById<View>(R.id.lscaga_package_linearLayout).visibility
         )
         assertEquals(
+            View.VISIBLE,
+            activity.findViewById<View>(R.id.lscaga_target_linearLayout).visibility
+        )
+        assertEquals(
+            View.VISIBLE,
+            activity.findViewById<EditText>(R.id.lscaga_target_editText).visibility
+        )
+        assertEquals(
+            View.GONE,
+            activity.findViewById<Button>(R.id.lscaga_target_button).visibility
+        )
+        assertEquals(
             View.GONE,
             activity.findViewById<Button>(R.id.lscaga_advanced_toggle_button).visibility
         )
         assertEquals(
-            View.VISIBLE,
+            View.GONE,
             activity.findViewById<LinearLayout>(R.id.lscaga_advanced_container).visibility
         )
         assertEquals(
