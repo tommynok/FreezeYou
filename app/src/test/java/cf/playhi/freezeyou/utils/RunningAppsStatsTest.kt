@@ -1,9 +1,13 @@
 package cf.playhi.freezeyou.utils
 
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.TimeoutException
 
 class RunningAppsStatsTest {
     private val packages = setOf("com.example.app", "com.example.other")
@@ -214,6 +218,88 @@ class RunningAppsStatsTest {
             """
         )
         assertTrue(usage.isEmpty())
+    }
+
+    @Test
+    fun shouldIncludeRunningPackageUsesUsageWhenAvailableAndFallsBackToPackagesWhenEmpty() {
+        val usage = mapOf("com.example.app" to RunningAppsUtils.ResourceUsage(1.0, 1024L))
+        assertTrue(RunningAppsUtils.shouldIncludeRunningPackage("com.example.app", packages, usage))
+        assertFalse(RunningAppsUtils.shouldIncludeRunningPackage("com.example.other", packages, usage))
+
+        assertTrue(RunningAppsUtils.shouldIncludeRunningPackage("com.example.app", packages, emptyMap()))
+        assertTrue(RunningAppsUtils.shouldIncludeRunningPackage("com.example.other", packages, emptyMap()))
+        assertFalse(RunningAppsUtils.shouldIncludeRunningPackage("com.example.absent", packages, emptyMap()))
+    }
+
+    @Test
+    fun collectResourceUsageStopsOnTimeoutInsteadOfCascadingAcrossBackends() {
+        val attempted = mutableListOf<PrivilegedShellUtils.Backend>()
+        val result = RunningAppsUtils.collectResourceUsage(
+            backends = listOf(
+                PrivilegedShellUtils.Backend.PORTER,
+                PrivilegedShellUtils.Backend.ROOT
+            ),
+            packageNames = packages,
+            isBackendAvailable = { true },
+            runCommand = { backend ->
+                attempted += backend
+                throw TimeoutException("dumpsys meminfo timed out")
+            },
+            onFailure = { _, _, _ -> }
+        )
+        assertTrue(result.isEmpty())
+        assertEquals(listOf(PrivilegedShellUtils.Backend.PORTER), attempted)
+    }
+
+    @Test
+    fun collectResourceUsageStopsOnCoroutineTimeoutFromPorter() {
+        val attempted = mutableListOf<PrivilegedShellUtils.Backend>()
+        val result = RunningAppsUtils.collectResourceUsage(
+            backends = listOf(
+                PrivilegedShellUtils.Backend.PORTER,
+                PrivilegedShellUtils.Backend.ROOT
+            ),
+            packageNames = packages,
+            isBackendAvailable = { true },
+            runCommand = { backend ->
+                attempted += backend
+                runBlocking {
+                    withTimeout(1L) {
+                        kotlinx.coroutines.delay(50L)
+                        PrivilegedShellUtils.CommandResult(0, "")
+                    }
+                }
+            },
+            onFailure = { _, _, _ -> }
+        )
+        assertTrue(result.isEmpty())
+        assertEquals(listOf(PrivilegedShellUtils.Backend.PORTER), attempted)
+    }
+
+    @Test
+    fun collectResourceUsageStillFallsBackOnNonTimeoutBackendFailure() {
+        val attempted = mutableListOf<PrivilegedShellUtils.Backend>()
+        val result = RunningAppsUtils.collectResourceUsage(
+            backends = listOf(
+                PrivilegedShellUtils.Backend.PORTER,
+                PrivilegedShellUtils.Backend.ROOT
+            ),
+            packageNames = packages,
+            isBackendAvailable = { true },
+            runCommand = { backend ->
+                attempted += backend
+                if (backend == PrivilegedShellUtils.Backend.PORTER) {
+                    throw IllegalStateException("Porter is not connected")
+                }
+                PrivilegedShellUtils.CommandResult(0, "512K: com.example.app (pid 101)")
+            },
+            onFailure = { _, _, _ -> }
+        )
+        assertEquals(
+            listOf(PrivilegedShellUtils.Backend.PORTER, PrivilegedShellUtils.Backend.ROOT),
+            attempted
+        )
+        assertEquals(RunningAppsUtils.ResourceUsage(0.0, 512L * 1024), result["com.example.app"])
     }
 
     private fun parse(output: String) = RunningAppsUtils.parseResourceUsage(output.trimIndent(), packages)

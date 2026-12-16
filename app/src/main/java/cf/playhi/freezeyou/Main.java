@@ -1235,10 +1235,13 @@ public class Main extends FreezeYouBaseActivity {
                     if (("RUN_SYS".equals(filter) && !isSystemApp) || ("RUN_USER".equals(filter) && isSystemApp)) {
                         continue;
                     }
-                    // A running app is one meminfo reports a PSS row for, like tinykit. A process
-                    // that only shows up in the /proc liveness scan (a service-only PID) has no
-                    // metric row and is not listed, instead of appearing with dashes.
-                    if (runningUsage.containsKey(packageInfo1.packageName)) {
+                    // Normally meminfo's PSS rows define the running list (like tinykit) so
+                    // service-only PIDs without metric rows do not appear with dashes. If
+                    // getResourceUsage timed out or failed while getRunningPackages succeeded,
+                    // fall back to runningPackages instead of showing an empty list; the failed
+                    // snapshot is not cached, so the next refresh still retries metrics.
+                    if (RunningAppsUtils.shouldIncludeRunningPackage(
+                            packageInfo1.packageName, runningPackages, runningUsage)) {
                         Map<String, Object> keyValuePair = processAppStatus(
                                 getApplicationLabel(applicationContext, packageManager, packageInfo1.applicationInfo, packageInfo1.packageName),
                                 packageInfo1.packageName,
@@ -1248,9 +1251,11 @@ public class Main extends FreezeYouBaseActivity {
                         );
                         if (keyValuePair != null) {
                             RunningAppsUtils.ResourceUsage usage = runningUsage.get(packageInfo1.packageName);
-                            keyValuePair.put("RunningStats", RunningAppsUtils.formatResourceUsage(
-                                    applicationContext, usage));
-                            keyValuePair.put("RunningUsage", usage);
+                            if (usage != null) {
+                                keyValuePair.put("RunningStats", RunningAppsUtils.formatResourceUsage(
+                                        applicationContext, usage));
+                                keyValuePair.put("RunningUsage", usage);
+                            }
                             AppList.add(keyValuePair);
                         }
                     }

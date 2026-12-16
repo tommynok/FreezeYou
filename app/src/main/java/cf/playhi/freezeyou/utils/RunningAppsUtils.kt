@@ -7,8 +7,10 @@ import android.util.Log
 import cf.playhi.freezeyou.R
 import cf.playhi.freezeyou.storage.key.DefaultMultiProcessMMKVStorageStringKeys.selectFUFMode
 import cf.playhi.freezeyou.utils.DebugModeUtils.isDebugModeEnabled
+import kotlinx.coroutines.TimeoutCancellationException
 import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuProvider
+import java.util.concurrent.TimeoutException
 
 /**
  * Android hides other apps' running processes from unprivileged callers since API 21, so a
@@ -106,6 +108,18 @@ object RunningAppsUtils {
     private val cpuRow = Regex("^\\s*(\\d+)\\s+([\\d.]+)\\s+(\\S+)")
 
     @JvmStatic
+    fun shouldIncludeRunningPackage(
+        packageName: String,
+        runningPackages: Set<String>,
+        runningUsage: Map<String, ResourceUsage>
+    ): Boolean =
+        if (runningUsage.isNotEmpty()) {
+            runningUsage.containsKey(packageName)
+        } else {
+            runningPackages.contains(packageName)
+        }
+
+    @JvmStatic
     fun getResourceUsage(context: Context, packageNames: Set<String>): Map<String, ResourceUsage> {
         if (packageNames.isEmpty()) return emptyMap()
         val apiMode = selectFUFMode.getValue()?.toIntOrNull()
@@ -126,17 +140,18 @@ object RunningAppsUtils {
                 PrivilegedShellUtils.Backend.PORTER
             )
         }
-        for (backend in backends) {
-            if (Thread.currentThread().isInterrupted) return emptyMap()
-            try {
+        return collectResourceUsage(
+            backends = backends,
+            packageNames = packageNames,
+            isBackendAvailable = { backend ->
                 when (backend) {
-                    PrivilegedShellUtils.Backend.PORTER ->
-                        if (!PrivilegedShellUtils.isPorterAvailable(context)) continue
-                    PrivilegedShellUtils.Backend.SHIZUKU ->
-                        if (!PrivilegedShellUtils.isShizukuAvailable(context)) continue
-                    else -> Unit
+                    PrivilegedShellUtils.Backend.PORTER -> PrivilegedShellUtils.isPorterAvailable(context)
+                    PrivilegedShellUtils.Backend.SHIZUKU -> PrivilegedShellUtils.isShizukuAvailable(context)
+                    else -> true
                 }
-                val result = when (backend) {
+            },
+            runCommand = { backend ->
+                when (backend) {
                     PrivilegedShellUtils.Backend.PORTER ->
                         PrivilegedShellUtils.runPorterCommand(RESOURCE_COMMAND, RESOURCE_TIMEOUT_MS)
                     PrivilegedShellUtils.Backend.SHIZUKU ->
@@ -144,14 +159,49 @@ object RunningAppsUtils {
                     else ->
                         PrivilegedShellUtils.runRootCommand(RESOURCE_COMMAND, RESOURCE_TIMEOUT_MS)
                 }
+            }
+        )
+    }
+
+    internal fun collectResourceUsage(
+        backends: List<PrivilegedShellUtils.Backend>,
+        packageNames: Set<String>,
+        isBackendAvailable: (PrivilegedShellUtils.Backend) -> Boolean,
+        runCommand: (PrivilegedShellUtils.Backend) -> PrivilegedShellUtils.CommandResult,
+        onFailure: (PrivilegedShellUtils.Backend, Exception, Boolean) -> Unit = { backend, e, timedOut ->
+            if (isDebugModeEnabled()) {
+                val message = if (timedOut) {
+                    "getResourceUsage timed out on $backend"
+                } else {
+                    "getResourceUsage failed"
+                }
+                Log.e("DebugModeLogcat", message, e)
+            }
+        }
+    ): Map<String, ResourceUsage> {
+        if (packageNames.isEmpty()) return emptyMap()
+        for (backend in backends) {
+            if (Thread.currentThread().isInterrupted) return emptyMap()
+            try {
+                if (!isBackendAvailable(backend)) continue
+                val result = runCommand(backend)
                 if (result.exitCode != 0) continue
                 val usage = parseResourceUsage(result.output, packageNames)
                 if (usage.isNotEmpty()) return usage
             } catch (e: InterruptedException) {
                 Thread.currentThread().interrupt()
                 return emptyMap()
+            } catch (e: TimeoutException) {
+                // The backend is reachable, but dumpsys meminfo itself exceeded the deadline
+                // under load. Retrying the exact same command on another backend would just add
+                // another 8s stall against the same busy system_server.
+                onFailure(backend, e, true)
+                return emptyMap()
+            } catch (e: TimeoutCancellationException) {
+                onFailure(backend, e, true)
+                return emptyMap()
             } catch (e: Exception) {
-                if (isDebugModeEnabled()) Log.e("DebugModeLogcat", "getResourceUsage failed", e)
+                onFailure(backend, e, false)
             }
         }
         return emptyMap()
