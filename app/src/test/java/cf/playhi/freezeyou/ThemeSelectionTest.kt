@@ -202,6 +202,7 @@ class ThemeSelectionTest {
         val resDir = File(moduleDir(), "src/main/res")
         val valuesStyles = File(resDir, "values/styles.xml")
         val v26Styles = File(resDir, "values-v26/styles.xml")
+        val leafStyles = if (v26Styles.isFile) v26Styles else valuesStyles
         fun style(file: File, name: String): Element =
             styleElement(file, name) ?: throw AssertionError("Missing style $name in ${file.name}")
 
@@ -313,7 +314,7 @@ class ThemeSelectionTest {
         // leaves stay on their separate, unchanged dialog cores.
         assertEquals(
             "Base.AppTheme.Dark.Core",
-            style(v26Styles, "Base.AppTheme.Dark").getAttribute("parent")
+            style(leafStyles, "Base.AppTheme.Dark").getAttribute("parent")
         )
         assertEquals(
             "Base.AppTheme.Dark",
@@ -321,7 +322,7 @@ class ThemeSelectionTest {
         )
         assertEquals(
             "Base.AppTheme.Dark.Dialog.Core",
-            style(v26Styles, "Base.AppTheme.Dark.Dialog").getAttribute("parent")
+            style(leafStyles, "Base.AppTheme.Dark.Dialog").getAttribute("parent")
         )
         assertEquals(
             "Base.AppTheme.Dark.Dialog",
