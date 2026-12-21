@@ -23,13 +23,6 @@
 
     <style name="AppTheme.Default.Dialog" parent="Theme.Material3.Light">
         <item name="android:dialogCornerRadius">16dp</item>
-        <!-- The typeface block, repeated for the same reason the popup styles below are repeated:
-             this theme's parent is an outside Material3 one, so it inherits none of ours. Without
-             these the light dialogs on Android 12+ were the one surface in the app still set in the
-             system regular - title, message and action labels - while every screen behind them was
-             condensed. -->
-        <item name="android:fontFamily">@font/fira_condensed</item>
-        <item name="fontFamily">@font/fira_condensed</item>
         <item name="textAppearanceDisplayLarge">@style/TextAppearance.App.DisplayLarge</item>
         <item name="textAppearanceDisplayMedium">@style/TextAppearance.App.DisplayMedium</item>
         <item name="textAppearanceDisplaySmall">@style/TextAppearance.App.DisplaySmall</item>

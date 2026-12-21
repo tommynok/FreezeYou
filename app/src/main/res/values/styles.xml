@@ -121,8 +121,6 @@
          as the app bar and the dialog actions. -->
     <style name="TextAppearance.App.PopupMenu.Dark" parent="TextAppearance.Material3.BodyLarge">
         <item name="android:textColor">@color/appOnDarkSurface</item>
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
     </style>
 
     <!-- Material3 draws the dialog itself: rounded, on ?attr/colorSurface, with insets for the
@@ -206,8 +204,6 @@
              eight activities their Material3 attributes - a fix, but a different one, and it
              has to be made on purpose. Until then the font is only missing on 19+, as it was. -->
     <style name="Base.AppTheme.Translucent.NoTitleBar" parent="Base.AppTheme.Translucent.NoTitleBar.Core">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
     </style>
 
     <style name="AppTheme.Translucent.NoTitleBar" parent="Base.AppTheme.Translucent.NoTitleBar">
@@ -287,8 +283,6 @@
              folder replaces this one entirely: the rest of the theme stays in the .Core style
              above, and values-v26 repoints just the font at the bundled family. -->
     <style name="Base.AppTheme.Dark" parent="Base.AppTheme.Dark.Core">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
     </style>
 
     <style name="AppTheme.Dark.Default" parent="Base.AppTheme.Dark">
@@ -365,8 +359,6 @@
              folder replaces this one entirely: the rest of the theme stays in the .Core style
              above, and values-v26 repoints just the font at the bundled family. -->
     <style name="Base.AppTheme.Light.DarkActionBar" parent="Base.AppTheme.Light.DarkActionBar.Core">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
     </style>
 
     <style name="Base.AppTheme.Light.Core" parent="Theme.Material3.Light.NoActionBar">
@@ -416,8 +408,6 @@
              folder replaces this one entirely: the rest of the theme stays in the .Core style
              above, and values-v26 repoints just the font at the bundled family. -->
     <style name="Base.AppTheme.Light" parent="Base.AppTheme.Light.Core">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
     </style>
 
     <!-- The light theme, and it is the only light one: the coloured palettes (blue, yellow,
@@ -480,8 +470,6 @@
              folder replaces this one entirely: the rest of the theme stays in the .Core style
              above, and values-v26 repoints just the font at the bundled family. -->
     <style name="Base.AppTheme.Dark.Dialog" parent="Base.AppTheme.Dark.Dialog.Core">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
     </style>
 
     <style name="AppTheme.Dark.Dialog.Default" parent="Base.AppTheme.Dark.Dialog">
@@ -540,8 +528,6 @@
              folder replaces this one entirely: the rest of the theme stays in the .Core style
              above, and values-v26 repoints just the font at the bundled family. -->
     <style name="Base.AppTheme.Light.Dialog" parent="Base.AppTheme.Light.Dialog.Core">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
     </style>
 
     <!-- The dialog form of the light theme, and again the only one: the coloured dialog styles are
@@ -562,105 +548,25 @@
     <style name="AppTheme.SplashScreen" parent="Base.AppTheme.SplashScreen" />
 
 
-        <!-- The app's own type scale, one step taller than Material3's. The sizes were never
-             ours - every style above inherited them, and the owner read the result as small text:
-             the letters are 15% narrower at the same height, so the lines are short and the text
-             looks denser than it is tall. Raising the size rather than the width keeps the
-             condensed footprint the compact look was asked for. -->
-    <style name="TextAppearance.App.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
-        <item name="android:textSize">61sp</item>
-    </style>
-
-    <style name="TextAppearance.App.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
-        <item name="android:textSize">48sp</item>
-    </style>
-
-    <style name="TextAppearance.App.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
-        <item name="android:textSize">38sp</item>
-    </style>
-
-    <style name="TextAppearance.App.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
-        <item name="android:textSize">34sp</item>
-    </style>
-
-    <style name="TextAppearance.App.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
-        <item name="android:textSize">30sp</item>
-    </style>
-
-    <style name="TextAppearance.App.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
-        <item name="android:textSize">26sp</item>
-    </style>
-
-    <style name="TextAppearance.App.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
-        <item name="android:textSize">24sp</item>
-    </style>
-
-    <style name="TextAppearance.App.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
-        <item name="android:textSize">18sp</item>
-    </style>
-
-    <style name="TextAppearance.App.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
-        <item name="android:textSize">16sp</item>
-    </style>
-
-    <style name="TextAppearance.App.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
-        <item name="android:textSize">18sp</item>
-    </style>
-
-    <style name="TextAppearance.App.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
-        <item name="android:textSize">16sp</item>
-    </style>
-
-    <style name="TextAppearance.App.BodySmall" parent="TextAppearance.Material3.BodySmall">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
-        <item name="android:textSize">14sp</item>
-    </style>
-
-    <style name="TextAppearance.App.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
-        <item name="android:textSize">16sp</item>
-    </style>
-
-    <style name="TextAppearance.App.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
-        <item name="android:textSize">14sp</item>
-    </style>
-
-    <style name="TextAppearance.App.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
-        <item name="android:textSize">12sp</item>
-    </style>
+    <!-- Stock Material3 system typography (no bundled font or condensed size bump). -->
+    <style name="TextAppearance.App.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge" />
+    <style name="TextAppearance.App.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium" />
+    <style name="TextAppearance.App.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall" />
+    <style name="TextAppearance.App.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge" />
+    <style name="TextAppearance.App.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium" />
+    <style name="TextAppearance.App.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall" />
+    <style name="TextAppearance.App.TitleLarge" parent="TextAppearance.Material3.TitleLarge" />
+    <style name="TextAppearance.App.TitleMedium" parent="TextAppearance.Material3.TitleMedium" />
+    <style name="TextAppearance.App.TitleSmall" parent="TextAppearance.Material3.TitleSmall" />
+    <style name="TextAppearance.App.BodyLarge" parent="TextAppearance.Material3.BodyLarge" />
+    <style name="TextAppearance.App.BodyMedium" parent="TextAppearance.Material3.BodyMedium" />
+    <style name="TextAppearance.App.BodySmall" parent="TextAppearance.Material3.BodySmall" />
+    <style name="TextAppearance.App.LabelLarge" parent="TextAppearance.Material3.LabelLarge" />
+    <style name="TextAppearance.App.LabelMedium" parent="TextAppearance.Material3.LabelMedium" />
+    <style name="TextAppearance.App.LabelSmall" parent="TextAppearance.Material3.LabelSmall" />
 
     <!-- Light popups keep the stock size; explicit neutral dark colour overrides Material3 purple. -->
     <style name="TextAppearance.App.PopupMenu.Light" parent="TextAppearance.Material3.BodyLarge">
         <item name="android:textColor">@color/appOnLightPopup</item>
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="fontFamily">sans-serif-condensed</item>
     </style>
 </resources>
