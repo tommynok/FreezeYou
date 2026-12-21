@@ -26,7 +26,7 @@ import static cf.playhi.freezeyou.storage.key.DefaultMultiProcessMMKVStorageBool
 import static cf.playhi.freezeyou.storage.key.DefaultMultiProcessMMKVStorageStringKeys.selectFUFMode;
 import static cf.playhi.freezeyou.utils.DevicePolicyManagerUtils.isDeviceOwner;
 import static cf.playhi.freezeyou.utils.DevicePolicyManagerUtils.isProfileOwner;
-import static cf.playhi.freezeyou.utils.FUFUtils.checkMRootFrozen;
+import static cf.playhi.freezeyou.utils.FUFUtils.checkOwnDevicePolicyHidden;
 import static cf.playhi.freezeyou.utils.FUFUtils.checkRootFrozen;
 import static cf.playhi.freezeyou.utils.FUFUtils.oneKeyAction;
 import static cf.playhi.freezeyou.utils.FUFUtils.processAction;
@@ -72,7 +72,7 @@ public class FUFService extends FreezeYouBaseService {
                                         !lesserToast.getValue(null));
                             }
                         } else {
-                            if (checkMRootFrozen(context, pkgName)) {
+                            if (checkOwnDevicePolicyHidden(context, pkgName)) {
                                 int dpmMode = isProfileOwner(context) && !isDeviceOwner(context)
                                         ? API_FREEZEYOU_MROOT_PROFILE_OWNER
                                         : API_FREEZEYOU_MROOT_DPM;
@@ -119,7 +119,7 @@ public class FUFService extends FreezeYouBaseService {
                                     List<String> dpmList = new ArrayList<>();
                                     List<String> rootList = new ArrayList<>();
                                     for (String pkg : packages) {
-                                        if (checkMRootFrozen(context, pkg) || !checkRootFrozen(context, pkg, null)) {
+                                        if (checkOwnDevicePolicyHidden(context, pkg) || !checkRootFrozen(context, pkg, null)) {
                                             dpmList.add(pkg);
                                         } else {
                                             rootList.add(pkg);
@@ -135,7 +135,7 @@ public class FUFService extends FreezeYouBaseService {
                                     List<String> dpmList = new ArrayList<>();
                                     List<String> rootList = new ArrayList<>();
                                     for (String pkg : packages) {
-                                        if (checkMRootFrozen(context, pkg)) {
+                                        if (checkOwnDevicePolicyHidden(context, pkg)) {
                                             dpmList.add(pkg);
                                         } else {
                                             rootList.add(pkg);

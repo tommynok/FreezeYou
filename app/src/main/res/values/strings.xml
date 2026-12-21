@@ -627,6 +627,7 @@
         <item>Porter (Disable Mode)</item>
         <item>Porter (Disable_User Mode)</item>
         <item>Porter (Disable_Until_Used Mode)</item>
+        <item>Dhizuku (Hide Mode)</item>
     </string-array>
     <string-array name="selectFUFModeSelectionValues" translatable="false">
         <item>1</item>
@@ -643,6 +644,7 @@
         <item>13</item>
         <item>12</item>
         <item>11</item>
+        <item>14</item>
     </string-array>
     <string-array name="appLockTimeoutSelection">
         <item>Immediately on exit</item>
@@ -763,4 +765,7 @@
     <string name="runNow">Run now</string>
     <string name="shortcutTargetValue">Activity (screen) to launch: %1$s</string>
     <string name="shortcutTaskValue">Task: %1$s</string>
+    <string name="dhizukuNotInstalledOrNotActivated">Dhizuku is not installed or not activated</string>
+    <string name="dhizukuPermissionNotGranted">Dhizuku permission is not granted</string>
+    <string name="dhizukuHideUnhideFailed">Failed to hide or unhide the application through Dhizuku</string>
 </resources>

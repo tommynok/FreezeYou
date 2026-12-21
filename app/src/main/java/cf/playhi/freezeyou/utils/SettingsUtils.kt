@@ -10,6 +10,7 @@ import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.os.Build
 import android.provider.Settings
 import cf.playhi.freezeyou.R
+import cf.playhi.freezeyou.fuf.FUFSinglePackage.Companion.API_FREEZEYOU_DHIZUKU_HIDE
 import cf.playhi.freezeyou.fuf.FUFSinglePackage.Companion.API_FREEZEYOU_LEGACY_AUTO
 import cf.playhi.freezeyou.fuf.FUFSinglePackage.Companion.API_FREEZEYOU_MROOT_DPM
 import cf.playhi.freezeyou.fuf.FUFSinglePackage.Companion.API_FREEZEYOU_MROOT_PROFILE_OWNER
@@ -241,6 +242,20 @@ object SettingsUtils {
                                     else ->
                                         showToast(context, R.string.porterIsNotInstalledOrOtherExceptions)
                                 }
+                            }
+                        }
+                    API_FREEZEYOU_DHIZUKU_HIDE ->
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                            showToast(context, context.getString(R.string.sysVerLow))
+                        } else {
+                            when (DhizukuDevicePolicy.status(context, refresh = true)) {
+                                DhizukuDevicePolicy.Status.NOT_AVAILABLE ->
+                                    showToast(context, R.string.dhizukuNotInstalledOrNotActivated)
+                                DhizukuDevicePolicy.Status.PERMISSION_REQUIRED -> {
+                                    showToast(context, R.string.dhizukuPermissionNotGranted)
+                                    DhizukuDevicePolicy.requestPermission(context)
+                                }
+                                DhizukuDevicePolicy.Status.READY -> Unit
                             }
                         }
                     else -> showToast(context, R.string.unknown)

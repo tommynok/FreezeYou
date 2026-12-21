@@ -69,7 +69,7 @@ class Freeze : ContentProvider() {
                 } else {
                     val dpmApiMode = resolveOwnerApiMode(context)
                     if (dpmApiMode != null) {
-                        if (FUFUtils.checkMRootFrozen(context, pkgName)) {
+                        if (FUFUtils.checkOwnDevicePolicyHidden(context, pkgName)) {
                             bundle.putInt("result", 999)
                         } else {
                             if (freezeThroughDpm(context, pkgName, dpmApiMode)) {
@@ -100,7 +100,7 @@ class Freeze : ContentProvider() {
                 if (ApplicationInfoUtils.getApplicationInfoFromPkgName(pkgName, context) == null) {
                     bundle.putInt("result", 998)
                 } else {
-                    if (FUFUtils.checkMRootFrozen(context, pkgName)) {
+                    if (FUFUtils.checkOwnDevicePolicyHidden(context, pkgName)) {
                         bundle.putInt("result", 999)
                     } else {
                         val dpmApiMode = resolveOwnerApiMode(context)
@@ -210,6 +210,16 @@ class Freeze : ContentProvider() {
                     doApiV2Action(
                         context, pkgName,
                         FUFSinglePackage.API_FREEZEYOU_MROOT_PROFILE_OWNER
+                    )
+                )
+                bundle
+            }
+            FUFMode.MODE_DHIZUKU_HIDE -> {
+                bundle.putInt(
+                    "result",
+                    doApiV2Action(
+                        context, pkgName,
+                        FUFSinglePackage.API_FREEZEYOU_DHIZUKU_HIDE
                     )
                 )
                 bundle

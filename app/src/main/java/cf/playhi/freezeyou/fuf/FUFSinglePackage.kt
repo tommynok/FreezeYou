@@ -10,7 +10,8 @@ import android.util.Log
 import cf.playhi.freezeyou.DeviceAdminReceiver.getComponentName
 import cf.playhi.freezeyou.utils.DebugModeUtils.isDebugModeEnabled
 import cf.playhi.freezeyou.utils.DevicePolicyManagerUtils.*
-import cf.playhi.freezeyou.utils.FUFUtils.checkMRootFrozen
+import cf.playhi.freezeyou.utils.DhizukuDevicePolicy
+import cf.playhi.freezeyou.utils.FUFUtils.checkOwnDevicePolicyHidden
 import cf.playhi.freezeyou.utils.FUFUtils.checkRootFrozen
 import cf.playhi.freezeyou.utils.FUFUtils.checkRootPermission
 import cf.playhi.freezeyou.utils.FUFUtils.isSystemApp
@@ -105,6 +106,8 @@ open class FUFSinglePackage(
             API_FREEZEYOU_PORTER_SYSTEM_APP_ENABLE_DISABLE_UNTIL_USED,
             API_FREEZEYOU_PORTER_SYSTEM_APP_ENABLE_DISABLE_USER ->
                 pureExecuteAPIPorterAction()
+            API_FREEZEYOU_DHIZUKU_HIDE ->
+                pureExecuteAPIDhizukuAction()
             else ->
                 ERROR_NO_SUCH_API_MODE
         }
@@ -125,7 +128,7 @@ open class FUFSinglePackage(
                 pureExecuteAPIRootAction()
             }
         } else {
-            if (checkMRootFrozen(context, singlePackageName)) {
+            if (checkOwnDevicePolicyHidden(context, singlePackageName)) {
                 if (Build.VERSION.SDK_INT >= 21 && isProfileOwner(context) && !isDeviceOwner(context)) {
                     pureExecuteAPIProfileOwnerAction()
                 } else {
@@ -678,6 +681,39 @@ open class FUFSinglePackage(
         cachedPorterSetApplicationEnabledSettingMethod = null
     }
 
+    /**
+     * Mode 14: Borrowed Device Owner (Dhizuku) Hide Mode.
+     * Uses Dhizuku's wrapped IDevicePolicyManager binder on API 23+.
+     */
+    private fun pureExecuteAPIDhizukuAction(): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return ERROR_DEVICE_ANDROID_VERSION_TOO_LOW
+        }
+        when (DhizukuDevicePolicy.status(context, refresh = true)) {
+            DhizukuDevicePolicy.Status.NOT_AVAILABLE ->
+                return ERROR_DHIZUKU_NOT_AVAILABLE
+            DhizukuDevicePolicy.Status.PERMISSION_REQUIRED -> {
+                DhizukuDevicePolicy.requestPermission(context)
+                return ERROR_DHIZUKU_PERMISSION_NOT_GRANTED
+            }
+            DhizukuDevicePolicy.Status.READY -> Unit
+        }
+
+        val hidden = actionMode == ACTION_MODE_FREEZE
+        return try {
+            if (!hidden && !DhizukuDevicePolicy.isApplicationHidden(singlePackageName)) {
+                ERROR_NO_ERROR_SUCCESS
+            } else if (DhizukuDevicePolicy.setApplicationHidden(singlePackageName, hidden)) {
+                ERROR_NO_ERROR_SUCCESS
+            } else {
+                ERROR_DHIZUKU_EXECUTE_FAILED
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            ERROR_DHIZUKU_EXECUTE_FAILED
+        }
+    }
+
     companion object {
         private const val BINDER_ALIVE_CACHE_MS = 5000L
 
@@ -726,6 +762,9 @@ open class FUFSinglePackage(
         const val ERROR_CANNOT_FIND_THE_LAUNCH_INTENT_OR_UNFREEZE_FAILED = -15
         const val ERROR_INSUFFICIENT_PERMISSION = -16
         const val ERROR_STATE_DID_NOT_CHANGE = -17
+        const val ERROR_DHIZUKU_NOT_AVAILABLE = -18
+        const val ERROR_DHIZUKU_PERMISSION_NOT_GRANTED = -19
+        const val ERROR_DHIZUKU_EXECUTE_FAILED = -20
 
         /**
          * Mode 0: FreezeYou legacy automatic resolution mode.
@@ -851,6 +890,14 @@ open class FUFSinglePackage(
          * Porter (UID 2000); preserved natively under root-backed Porter (UID 0).
          */
         const val API_FREEZEYOU_PORTER_SYSTEM_APP_ENABLE_DISABLE = 13
+
+        /**
+         * Mode 14: Dhizuku (Hide Mode) for borrowed Device Owner freezes on API 23+.
+         *
+         * <p>Invoked only when explicitly selected. Own DPM and legacy auto modes do not
+         * redirect to Dhizuku.
+         */
+        const val API_FREEZEYOU_DHIZUKU_HIDE = 14
 
         /**
          * Classifies the raw shell outcome of a single-package root freeze/unfreeze command.

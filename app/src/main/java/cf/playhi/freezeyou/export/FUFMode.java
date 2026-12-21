@@ -48,5 +48,8 @@ public final class FUFMode {
     public static final String MODE_PROFILE_OWNER =
             "MODE_PROFILE_OWNER";
 
+    public static final String MODE_DHIZUKU_HIDE =
+            "MODE_DHIZUKU_HIDE";
+
     public static final String MODE_UNKNOWN = "MODE_UNKNOWN";
 }

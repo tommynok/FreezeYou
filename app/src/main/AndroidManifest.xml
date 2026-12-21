@@ -10,7 +10,8 @@
         org.lsposed.hiddenapibypass,
         eu.darken.porter.sdk,
         eu.darken.porter.sdk.extras,
-        eu.darken.porter.protocol" />
+        eu.darken.porter.protocol,
+        com.rosan.dhizuku.api" />
 
     <uses-feature
         android:name="android.hardware.bluetooth"
@@ -55,6 +56,19 @@
         tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="com.rosan.dhizuku.permission.API" />
+
+    <!-- Dhizuku's provider and permission activity must be visible on Android 11+. -->
+    <queries>
+        <package android:name="com.rosan.dhizuku" />
+        <provider android:authorities="com.rosan.dhizuku.server.provider" />
+        <intent>
+            <action android:name="com.rosan.dhizuku.server.provider" />
+        </intent>
+        <intent>
+            <action android:name="com.rosan.dhizuku.action.request.permission" />
+        </intent>
+    </queries>
 
     <permission
         android:name="cf.playhi.freezeyou.permission.GET_DISABLED_APPLICATIONS"

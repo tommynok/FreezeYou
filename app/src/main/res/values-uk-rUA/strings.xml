@@ -553,6 +553,7 @@
         <item>Porter (режим відключення)</item>
         <item>Porter (режим Disable_User)</item>
         <item>Porter (режим Disable_Until_Used)</item>
+        <item>Dhizuku (режим приховування)</item>
     </string-array>
     <string-array name="appLockTimeoutSelection">
         <item>Відразу при виході</item>
@@ -649,4 +650,7 @@
     <string name="runNow">Виконати</string>
     <string name="shortcutTargetValue">Активіті (екран) запуску: %1$s</string>
     <string name="shortcutTaskValue">Завдання: %1$s</string>
+    <string name="dhizukuNotInstalledOrNotActivated">Dhizuku не встановлено або не активовано</string>
+    <string name="dhizukuPermissionNotGranted">Дозвіл Dhizuku не надано</string>
+    <string name="dhizukuHideUnhideFailed">Не вдалося сховати або показати додаток через Dhizuku</string>
 </resources>

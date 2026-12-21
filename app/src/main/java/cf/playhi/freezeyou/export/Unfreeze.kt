@@ -68,7 +68,7 @@ class Unfreeze : ContentProvider() {
                 if (ApplicationInfoUtils.getApplicationInfoFromPkgName(pkgName, context) == null) {
                     bundle.putInt("result", 998)
                 } else {
-                    if (FUFUtils.checkMRootFrozen(context, pkgName)) {
+                    if (FUFUtils.checkOwnDevicePolicyHidden(context, pkgName)) {
                         val dpmApiMode = resolveOwnerApiMode(context)
                         if (dpmApiMode != null &&
                             unfreezeThroughDpm(context, pkgName, dpmApiMode)
@@ -99,7 +99,7 @@ class Unfreeze : ContentProvider() {
                 if (ApplicationInfoUtils.getApplicationInfoFromPkgName(pkgName, context) == null) {
                     bundle.putInt("result", 998)
                 } else {
-                    if (FUFUtils.checkMRootFrozen(context, pkgName)) {
+                    if (FUFUtils.checkOwnDevicePolicyHidden(context, pkgName)) {
                         val dpmApiMode = resolveOwnerApiMode(context)
                         if (dpmApiMode != null &&
                             unfreezeThroughDpm(context, pkgName, dpmApiMode)
@@ -209,6 +209,16 @@ class Unfreeze : ContentProvider() {
                     doApiV2Action(
                         context, pkgName,
                         FUFSinglePackage.API_FREEZEYOU_MROOT_PROFILE_OWNER
+                    )
+                )
+                bundle
+            }
+            FUFMode.MODE_DHIZUKU_HIDE -> {
+                bundle.putInt(
+                    "result",
+                    doApiV2Action(
+                        context, pkgName,
+                        FUFSinglePackage.API_FREEZEYOU_DHIZUKU_HIDE
                     )
                 )
                 bundle

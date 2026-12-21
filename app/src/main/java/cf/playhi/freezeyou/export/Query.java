@@ -16,6 +16,7 @@ import cf.playhi.freezeyou.utils.ApplicationInfoUtils;
 import cf.playhi.freezeyou.utils.DevicePolicyManagerUtils;
 import cf.playhi.freezeyou.utils.FUFUtils;
 
+import static cf.playhi.freezeyou.export.FUFMode.MODE_DHIZUKU_HIDE;
 import static cf.playhi.freezeyou.export.FUFMode.MODE_DPM;
 import static cf.playhi.freezeyou.export.FUFMode.MODE_LEGACY_AUTO;
 import static cf.playhi.freezeyou.export.FUFMode.MODE_PROFILE_OWNER;
@@ -25,6 +26,7 @@ import static cf.playhi.freezeyou.export.FUFMode.MODE_SYSTEM_APP_ENABLE_DISABLE;
 import static cf.playhi.freezeyou.export.FUFMode.MODE_SYSTEM_APP_ENABLE_DISABLE_UNTIL_USED;
 import static cf.playhi.freezeyou.export.FUFMode.MODE_SYSTEM_APP_ENABLE_DISABLE_USER;
 import static cf.playhi.freezeyou.export.FUFMode.MODE_UNKNOWN;
+import static cf.playhi.freezeyou.fuf.FUFSinglePackage.API_FREEZEYOU_DHIZUKU_HIDE;
 import static cf.playhi.freezeyou.fuf.FUFSinglePackage.API_FREEZEYOU_LEGACY_AUTO;
 import static cf.playhi.freezeyou.fuf.FUFSinglePackage.API_FREEZEYOU_MROOT_DPM;
 import static cf.playhi.freezeyou.fuf.FUFSinglePackage.API_FREEZEYOU_MROOT_PROFILE_OWNER;
@@ -125,6 +127,9 @@ public class Query extends ContentProvider {
                         break;
                     case API_FREEZEYOU_MROOT_PROFILE_OWNER:
                         bundle.putString("currentMode", MODE_PROFILE_OWNER);
+                        break;
+                    case API_FREEZEYOU_DHIZUKU_HIDE:
+                        bundle.putString("currentMode", MODE_DHIZUKU_HIDE);
                         break;
                     default:
                         bundle.putString("currentMode", MODE_UNKNOWN);
